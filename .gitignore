@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.dist/
+build/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Local configuration and secrets
+.env
+.env.*.local
+
+# Data, weights, and generated artifacts (retain directory markers)
+datasets/**
+!datasets/**/
+!datasets/**/.gitkeep
+models/**
+!models/**/
+!models/**/.gitkeep
+outputs/**
+!outputs/**/
+!outputs/**/.gitkeep
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/

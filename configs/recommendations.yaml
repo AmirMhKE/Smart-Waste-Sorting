@@ -1,0 +1,31 @@
+# Initial domain assumptions; validate rules against local waste authority guidance.
+default:
+  waste_type: Unknown
+  bin: General waste
+  recycling_recommendation: Check local municipal instructions.
+  disposal_recommendation: Do not place in recycling unless accepted locally.
+classes:
+  plastic:
+    waste_type: Dry
+    bin: Plastics recycling
+    recycling_recommendation: Empty and rinse where local guidance requires it.
+  metal:
+    waste_type: Dry
+    bin: Metals recycling
+    recycling_recommendation: Empty containers before recycling.
+  glass:
+    waste_type: Dry
+    bin: Glass recycling
+    recycling_recommendation: Separate by color if required locally.
+  paper:
+    waste_type: Dry
+    bin: Paper recycling
+    recycling_recommendation: Keep clean and dry.
+  cardboard:
+    waste_type: Dry
+    bin: Paper and cardboard recycling
+    recycling_recommendation: Flatten and keep dry.
+  food_organics:
+    waste_type: Wet
+    bin: Organics
+    recycling_recommendation: Use the local organics collection where available.

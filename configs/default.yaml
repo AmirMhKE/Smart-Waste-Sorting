@@ -1,0 +1,16 @@
+project:
+  name: waste-classification-system
+  random_seed: 42
+  confidence_threshold: 0.60
+  image_extensions: [".jpg", ".jpeg", ".png", ".bmp", ".webp"]
+paths:
+  datasets: datasets
+  models: models
+  outputs: outputs
+classification:
+  approaches: [classical, deep_learning, hybrid]
+  deep_model: resnet18
+  top_k: 3
+segmentation:
+  min_object_area: 100
+  watershed_enabled: false
