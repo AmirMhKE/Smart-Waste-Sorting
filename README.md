@@ -4,7 +4,7 @@ A modular Python 3.12+ project scaffold for classifying waste, locating multiple
 
 ## Architecture
 
-See [the architecture specification](docs/Waste_Classification_System_Architecture.md) and [implementation notes](docs/architecture-notes.md). The importable application package is `image_processing_project` under `src/`.
+See [the architecture specification](docs/Waste_Classification_System_Architecture.md) and [implementation notes](docs/architecture-notes.md). The application package is `src/`.
 
 ## Setup
 
@@ -21,7 +21,7 @@ Large PyTorch wheels can be platform-specific; choose the appropriate installati
 
 ## Project layout
 
-- `src/image_processing_project/`: importable application code, split by responsibility.
+- `src/`: application code, split by responsibility.
 - `configs/`: YAML configuration and recommendation rules.
 - `datasets/`: raw, interim, and processed data (kept out of version control).
 - `models/`: local checkpoints (kept out of version control).
