@@ -23,10 +23,10 @@ dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.3", "mypy>=1.9"]
 notebooks = ["jupyterlab>=4.1", "ipykernel>=6.29"]
 
 [project.scripts]
-waste-classification = "image_processing_project.ui.app:main"
+waste-classification = "src.ui.app:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/image_processing_project"]
+packages = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
