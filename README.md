@@ -4,7 +4,7 @@ A modular Python 3.12+ project scaffold for classifying waste, locating multiple
 
 ## Architecture
 
-See [the architecture specification](Waste_Classification_System_Architecture.md) and [implementation notes](docs/architecture-notes.md). The importable application package is `image_processing_project` under `src/`.
+See [the architecture specification](docs/Waste_Classification_System_Architecture.md) and [implementation notes](docs/architecture-notes.md). The importable application package is `image_processing_project` under `src/`.
 
 ## Setup
 
