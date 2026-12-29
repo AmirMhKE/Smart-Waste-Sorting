@@ -1,10 +1,15 @@
 # Waste Classification and Sorting System
 
-A modular Python 3.12+ project scaffold for classifying waste, locating multiple objects in an image, comparing classical, deep learning, and hybrid approaches, and producing rule-based disposal recommendations.
+A modular Python 3.12+ project for classical waste-object localization and RGB
+crop preparation, with scaffolds for comparing classical, deep-learning, and
+hybrid classification and producing disposal recommendations.
 
 ## Architecture
 
-See [the architecture specification](docs/Waste_Classification_System_Architecture.md) and [implementation notes](docs/architecture-notes.md). The application package is `src/`.
+See the [architecture specification](docs/Waste_Classification_System_Architecture.md),
+[project overview](docs/Project_Overview.md), and
+[implementation notes](docs/architecture-notes.md). Application code is under
+`src/`.
 
 ## Setup
 
@@ -14,23 +19,70 @@ Create an environment and install the project (including development tools):
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 python -m pip install -e '.[dev]'
-cp .env.example .env
 ```
 
-Large PyTorch wheels can be platform-specific; choose the appropriate installation source for your hardware if needed. No model weights or datasets are downloaded by this scaffold.
+Large PyTorch wheels can be platform-specific; choose the appropriate
+installation source for your hardware if needed. No model weights or datasets
+are downloaded by this scaffold.
+
+## Finalized classical image pipeline
+
+```text
+RGB Image
+    → Preprocessing
+    → Adaptive Gaussian Thresholding
+    → Morphological Operations
+    → Contour Detection
+    → Bounding Box Extraction
+    → Crop Objects from Original RGB Image
+    → Original RGB Crops
+    → Feature Extraction / Deep Learning Classifier
+```
+
+Threshold and morphology outputs are localization data only. Bounding boxes
+are applied to the preserved original RGB image, and resulting crops retain
+their original color, texture, and pixel values. The `src.preprocessing` and
+`src.segmentation` packages implement this localization and crop flow. Feature
+extraction, classifiers, recommendation, and full UI workflows remain
+incremental scaffolds.
+
+After obtaining a cleaned binary mask and its matching original RGB image,
+objects can be detected and cropped like this:
+
+```python
+from src.segmentation import (
+    crop_objects,
+    detect_contours,
+    extract_bounding_boxes,
+    filter_contours,
+)
+
+contours = filter_contours(detect_contours(clean_mask), min_area=300)
+boxes = extract_bounding_boxes(original_rgb, contours)
+crops = crop_objects(
+    original_rgb,
+    boxes,
+    padding_enabled=True,
+    padding_size=8,
+    output_dir="outputs/crops",
+)
+```
+
+Run `python examples/bounding_boxes_demo.py MASK.png RGB_IMAGE` for box
+visualizations. Run `python examples/crop_objects_demo.py MASK.png RGB_IMAGE`
+to save object crops and a contact sheet.
 
 ## Project layout
 
 - `src/`: application code, split by responsibility.
 - `configs/`: YAML configuration and recommendation rules.
-- `datasets/`: raw, interim, and processed data (kept out of version control).
-- `models/`: local checkpoints (kept out of version control).
-- `notebooks/`: exploratory work.
-- `outputs/`: generated reports and figures (kept out of version control).
-- `tests/`: automated checks and future unit/integration tests.
-
-Modules currently contain documented interfaces and TODO markers. Business logic is intentionally incremental; begin with data contracts and implement one pipeline stage at a time. The shared multi-object path is acquisition → preprocessing → segmentation → crop extraction → selected classifier → recommendation → visualization.
+- `datasets/`: raw, interim, and processed local data.
+- `examples/`: runnable preprocessing, localization, and crop demonstrations.
+- `models/`: local model checkpoints.
+- `outputs/`: generated reports, figures, and object crops.
+- `tests/`: unit tests for implemented processing stages and future integration tests.
 
 ## Configuration
 
-Copy `.env.example` to `.env` for local path overrides. YAML defaults live in `configs/`; do not store credentials or personal data in tracked configuration.
+YAML defaults live in `configs/`; do not store credentials or personal data in
+tracked configuration.

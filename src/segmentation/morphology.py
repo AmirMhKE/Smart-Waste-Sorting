@@ -1,7 +1,7 @@
 """Binary mask cleanup operations for classical waste object localization.
 
-This module refines threshold masks for later contour and connected-component
-analysis. It does not extract features, classify objects, or alter RGB images.
+This module refines threshold masks for later contour analysis. It does not
+extract features, classify objects, or alter RGB images.
 """
 
 from __future__ import annotations

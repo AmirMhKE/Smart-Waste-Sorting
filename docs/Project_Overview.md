@@ -27,11 +27,11 @@ This approach uses traditional image processing techniques:
 - Color Processing
 - BLOB Analysis
 
-For multi-object images, the intended classical path uses threshold-derived
-localization data for morphology, contour/connected-component analysis, and
-bounding-box extraction. Handcrafted color, shape, and texture features are
-then computed from object crops, with an SVM or another classical estimator
-used for waste category classification. The feature and classifier modules are
+For multi-object images, the classical path uses threshold-derived localization
+data for morphology and contour detection, then extracts bounding boxes and
+RGB crops. Handcrafted color, shape, and texture features are then computed
+from those crops, with an SVM or another classical estimator used for waste
+category classification. Feature extraction and classifier modules are
 currently scaffolds.
 
 ### Approach 2: Deep Learning
@@ -56,10 +56,10 @@ Although the classifiers are trained using single-object images, the final syste
 
 The shared localization flow preprocesses the image, converts it to grayscale
 as needed, applies adaptive Gaussian thresholding, and refines the binary mask
-with configurable morphology, then detects and filters contours and extracts
-validated bounding boxes. Crop extraction is planned next. Each detected object
-will be cropped from the preserved original RGB image and classified
-independently.
+with configurable morphology, then detects and filters contours, extracts
+validated bounding boxes, and crops objects from the preserved original RGB
+image. Those RGB crops retain color and texture for later independent
+classification. Feature extraction and classification modules remain planned.
 
 This detection pipeline is shared across all three approaches and does not require training an additional object detection model.
 

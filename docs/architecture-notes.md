@@ -17,26 +17,28 @@
   gradient, top hat, and black hat for binary uint8 masks. Its pipeline runs
   enabled operations in configured order.
 - `src.segmentation.contour_detection` detects and filters OpenCV contours,
-  computes geometric statistics, and draws debug overlays. Connected
-  components and crop extraction remain scaffolds.
+  computes geometric statistics, and draws debug overlays.
 - `src.segmentation.bounding_boxes` creates crop-ready axis-aligned boxes from
   contour arrays, with optional rotated-box geometry and configurable filters.
   Its drawing helpers preserve the input RGB image.
+- `src.segmentation.crop_objects` extracts padded or unpadded RGB crops from
+  the original image, generates crop metadata, optionally saves crops, and
+  provides crop-region/contact-sheet visualization utilities.
 - Outside a selected threshold ROI, the output retains the corresponding
   grayscale input pixels. Inside the ROI, it contains thresholded values.
-- Segmentation, feature extraction, classical classifiers, deep-learning
-  models, hybrid inference, recommendations, evaluation, and explainability
-  currently expose scaffolds rather than complete workflows. The Streamlit UI
-  is also a minimal scaffold.
+- Segmentation stages through RGB object cropping are implemented. Feature
+  extraction, classical classifiers, deep-learning models, hybrid inference,
+  recommendations, evaluation, and explainability remain scaffolds. The
+  Streamlit UI is also a minimal scaffold.
 - `examples/adaptive_threshold_demo.py` demonstrates the preprocessing call
   and saves separate original RGB, preprocessed RGB, and localization-mask
   images under `outputs/adaptive_threshold/` by default.
 - `configs/default.yaml` provides initial path, classification, and
   segmentation settings. `configs/recommendations.yaml` is illustrative and
   must be checked against the deployment region's waste rules.
-- Dataset split policy, augmentation transforms, model checkpoint format,
-  segmentation behavior, and inference data contracts remain undecided or
-  unimplemented. Dataset files, checkpoints, and generated outputs are local
-  artifacts and are not included in the repository.
+- Dataset split policy, augmentation transforms, model checkpoint format, and
+  inference data contracts remain undecided or unimplemented. Dataset files,
+  checkpoints, and generated outputs are local artifacts and are not included
+  in the repository.
 - Heavy scientific and ML dependencies are declared in `pyproject.toml`.
   Platform-specific PyTorch wheel selection is left to the environment.
