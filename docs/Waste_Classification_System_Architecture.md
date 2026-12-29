@@ -28,7 +28,10 @@ Morphology (opening/closing and optional operators)
 Contour detection and filtering
        │
        ▼
-Connected components / bounding boxes (planned)
+Connected components (planned)
+       │
+       ▼
+Bounding boxes
        │
        ▼
 Crops from preserved original RGB image
@@ -52,7 +55,7 @@ connected-object processing.
 | Package | Responsibility and current state |
 | --- | --- |
 | `src.preprocessing` | Image validation and luminance helpers; noise, brightness, and contrast operations; manual/adaptive preprocessing pipeline; adaptive Gaussian thresholding. Implemented. |
-| `src.segmentation` | Binary morphology and contour detection, filtering, statistics, and visualization are implemented; connected components, bounding boxes, and crop extraction remain scaffolds. |
+| `src.segmentation` | Binary morphology, contour detection/filtering/statistics/visualization, and bounding-box extraction/filtering/visualization are implemented; crop extraction remains a scaffold. |
 | `src.features` | Intended color, shape, and texture feature extraction. Scaffold. |
 | `src.classifiers` | Intended classical estimators such as SVM, random forest, and KNN. Scaffold. |
 | `src.deep_learning` | Intended transfer-learning model factory. Scaffold. |
@@ -65,7 +68,7 @@ connected-object processing.
 | `src.ui` | Streamlit entry point; currently a minimal application scaffold. |
 | `src.utils` | Configuration and logging helpers. |
 
-## 4. Preprocessing and morphology contracts
+## 4. Preprocessing and localization contracts
 
 `src.preprocessing.operations` accepts non-empty `uint8` grayscale arrays with
 shape `(height, width)` or RGB arrays with shape `(height, width, 3)`. Color
@@ -81,6 +84,12 @@ gradient, top hat, and black hat operations with rectangle, ellipse, and cross
 kernels. `MorphologyPipeline` applies enabled operators in its configured
 order. The resulting mask is intended for later contour and connected
 component processing.
+
+`src.segmentation.bounding_boxes` associates each contour with an
+axis-aligned crop rectangle and box statistics. Optional rotated rectangles
+include angle, dimensions, and four corners. Extraction checks that contour
+coordinates fit the RGB image and supports size, area, and aspect-ratio
+filters. Visualization draws on a copy, preserving the source RGB image.
 
 `src.segmentation.contour_detection` detects OpenCV contours with configurable
 retrieval and approximation modes, filters by geometry, and computes area,

@@ -56,9 +56,9 @@ Although the classifiers are trained using single-object images, the final syste
 
 The shared localization flow preprocesses the image, converts it to grayscale
 as needed, applies adaptive Gaussian thresholding, and refines the binary mask
-with configurable morphology, then detects and filters contours. Connected
-components, bounding boxes, and crop extraction are planned next. Each detected
-object will be cropped from the preserved original RGB image and classified
+with configurable morphology, then detects and filters contours and extracts
+validated bounding boxes. Crop extraction is planned next. Each detected object
+will be cropped from the preserved original RGB image and classified
 independently.
 
 This detection pipeline is shared across all three approaches and does not require training an additional object detection model.

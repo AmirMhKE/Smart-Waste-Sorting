@@ -18,8 +18,10 @@
   enabled operations in configured order.
 - `src.segmentation.contour_detection` detects and filters OpenCV contours,
   computes geometric statistics, and draws debug overlays. Connected
-  components, bounding-box orchestration, and crop extraction remain
-  scaffolds.
+  components and crop extraction remain scaffolds.
+- `src.segmentation.bounding_boxes` creates crop-ready axis-aligned boxes from
+  contour arrays, with optional rotated-box geometry and configurable filters.
+  Its drawing helpers preserve the input RGB image.
 - Outside a selected threshold ROI, the output retains the corresponding
   grayscale input pixels. Inside the ROI, it contains thresholded values.
 - Segmentation, feature extraction, classical classifiers, deep-learning
