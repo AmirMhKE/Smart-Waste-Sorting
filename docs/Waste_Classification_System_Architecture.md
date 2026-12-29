@@ -1,254 +1,120 @@
-
 # Waste Classification System Architecture
 
-## 1. System Architecture
+## 1. System overview
+
+The repository is a Python package under `src/`. Its intended system accepts an
+RGB image, locates one or more waste objects with classical computer vision,
+classifies crops with a selected approach, and formats recommendations and
+visualizations. Most downstream components remain interfaces or scaffolds; the
+implemented preprocessing stage is described in the status section below.
+
+## 2. Multi-object data flow
 
 ```text
-Input Image
-        │
-        ▼
-Image Acquisition
-        │
-        ▼
-Image Preprocessing
-        │
-        ▼
-Object Segmentation
-        │
-        ▼
-Object Extraction
-        │
-        ▼
-Approach Selection
- ┌─────────┬──────────┬──────────┐
- │         │          │
- ▼         ▼          ▼
-Classical  Deep      Hybrid
-Pipeline   Learning  Pipeline
- │         │          │
- └─────────┴──────────┘
-        │
-        ▼
-Prediction
-        │
-        ▼
-Rule-Based Recommendation
-        │
-        ▼
-Visualization
+Input RGB Image
+       │
+       ▼
+PreprocessingPipeline (RGB or grayscale, uint8)
+       │
+       ├──────────────► Preserve RGB image for later object crops
+       │
+       ▼
+Adaptive Gaussian Threshold (grayscale localization image)
+       │
+       ▼
+Morphology / contours / connected components (planned)
+       │
+       ▼
+Bounding boxes and crop coordinates (planned)
+       │
+       ▼
+Crops from preserved original RGB image
+       │
+       ▼
+Classical features + classifier, deep model, or hybrid path
+       │
+       ▼
+Recommendations and visualization
 ```
 
-## 2. Project Modules
+The threshold image is only an intermediate localization aid. It is not model
+input and does not replace the source RGB image. Adaptive Gaussian thresholding
+converts RGB input to grayscale, supports binary and inverse binary polarity,
+and can restrict processing to a rectangular ROI. Pixels outside an ROI retain
+their grayscale values. The mask is intended for later morphological and
+connected-object processing.
 
-### Dataset Module
-**Responsibilities**
-- Dataset download and organization
-- Train/Validation/Test split
-- Data augmentation
-- Dataset integrity checks
+## 3. Package responsibilities
 
-**Libraries**
-- pathlib
-- pandas
-- shutil
-- albumentations
-- torchvision
+| Package | Responsibility and current state |
+| --- | --- |
+| `src.preprocessing` | Image validation and luminance helpers; noise, brightness, and contrast operations; manual/adaptive preprocessing pipeline; adaptive Gaussian thresholding. Implemented. |
+| `src.segmentation` | Intended masks, contours, connected components, bounding boxes, and crop extraction. Scaffold. |
+| `src.features` | Intended color, shape, and texture feature extraction. Scaffold. |
+| `src.classifiers` | Intended classical estimators such as SVM, random forest, and KNN. Scaffold. |
+| `src.deep_learning` | Intended transfer-learning model factory. Scaffold. |
+| `src.hybrid` | Intended enhancement plus deep-learning flow. Scaffold. |
+| `src.dataset` | Intended dataset organization and reproducible splits. Scaffold. |
+| `src.recommendation` | Intended waste type and disposal recommendation rules. Scaffold. |
+| `src.evaluation` | Intended classification and detection metrics. Scaffold. |
+| `src.explainability` | Intended Grad-CAM and related visual explanations. Scaffold. |
+| `src.visualization` | Intended result and intermediate-stage views. Scaffold. |
+| `src.ui` | Streamlit entry point; currently a minimal application scaffold. |
+| `src.utils` | Configuration and logging helpers. |
 
----
+## 4. Preprocessing contract
 
-### Image Processing Module
+`src.preprocessing.operations` accepts non-empty `uint8` grayscale arrays with
+shape `(height, width)` or RGB arrays with shape `(height, width, 3)`. Color
+conversion uses the RGB channel order. The existing `PreprocessingPipeline`
+applies configured noise, brightness, and contrast steps in order; adaptive
+mode can select regions using image assessment. The separate
+`AdaptiveGaussianThreshold` operation takes the preprocessed image and returns
+a same-size grayscale/binary image for object localization.
 
-**Operations**
-- Gaussian Blur
-- Histogram Equalization
-- CLAHE
-- Color Space Conversion
-- Thresholding
-- Morphological Operations
-- Edge Detection
+The classifier path must retain an RGB source independently of this threshold
+output. Once segmentation supplies bounding boxes, crop those regions from the
+original RGB image so color and texture remain available to feature extraction
+or a deep model.
 
-**Libraries**
-- OpenCV
-- NumPy
-- scikit-image
+## 5. Configuration and artifacts
 
----
+`configs/default.yaml` contains initial project, path, classification, and
+segmentation defaults. `configs/recommendations.yaml` contains illustrative
+recommendation data and requires validation for the deployment region. Dataset
+content, model weights, and generated outputs are local artifacts under
+`datasets/`, `models/`, and `outputs/`; they are not shipped with the source.
 
-### Segmentation Module
+## 6. Dependencies
 
-**Responsibilities**
-- Connected Components
-- Contour Detection
-- Watershed (optional)
-- Blob Analysis
+The project metadata in `pyproject.toml` declares Python 3.12+, OpenCV, NumPy,
+scikit-image, scikit-learn, PyTorch, torchvision, timm, Albumentations,
+Matplotlib, Plotly, Streamlit, and supporting packages. PyTorch installation
+may need a platform-specific wheel selected for the target environment.
 
-**Output**
-- Binary Mask
-- Bounding Box
-- Region Properties
-- Cropped Object
-
----
-
-### Feature Extraction Module (Classical)
-
-- Color Histogram
-- Hu Moments
-- Haralick Texture
-- Local Binary Pattern (LBP)
-- Shape Features
-
-**Libraries**
-- OpenCV
-- scikit-image
-- mahotas (optional)
-
----
-
-### Classical Machine Learning Module
-
-Algorithms:
-- SVM
-- Random Forest
-- KNN
-
-**Library**
-- scikit-learn
-
----
-
-### Deep Learning Module
-
-Supported Models:
-- ResNet18
-- EfficientNet-B0
-- MobileNetV3
-- ConvNeXt-Tiny (optional)
-
-**Libraries**
-- PyTorch
-- torchvision
-- timm
-
----
-
-### Hybrid Module
-
-```text
-RGB Image
-    │
-    ▼
-Contrast Enhancement
-    │
-    ▼
-CLAHE
-    │
-    ▼
-Noise Reduction
-    │
-    ▼
-Color Enhancement
-    │
-    ▼
-ResNet18
-```
-
----
-
-### Recommendation Engine
-
-Responsibilities:
-- Waste Type Identification
-- Recycling Recommendation
-- Disposal Bin Selection
-- Rule-Based Decision Making
-
-Libraries:
-- Python
-- JSON
-- YAML
-
----
-
-### Explainability Module
-
-- Grad-CAM
-- Intermediate Processing Results
-- Feature Visualization
-
-Libraries:
-- grad-cam
-- matplotlib
-
----
-
-### Evaluation Module
-
-**Classification Metrics**
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- Confusion Matrix
-
-**Detection Metrics**
-- IoU
-- Detection Precision
-- Detection Recall
-
-**Performance Metrics**
-- Inference Time
-- Memory Usage
-- Model Size
-
----
-
-### User Interface Module
-
-Framework:
-- Streamlit
-
-Features:
-- Image Upload
-- Model Selection
-- Performance Comparison
-- Intermediate Result Visualization
-- Grad-CAM Visualization
-- Statistics Dashboard
-
-## 3. Python Library Stack
-
-| Module | Libraries |
-|---------|-----------|
-| Image Processing | OpenCV, NumPy, scikit-image |
-| Feature Extraction | OpenCV, scikit-image |
-| Classical ML | scikit-learn |
-| Deep Learning | PyTorch, torchvision, timm |
-| Data Augmentation | albumentations |
-| Visualization | Matplotlib, Plotly |
-| Explainability | grad-cam |
-| User Interface | Streamlit |
-| Dataset | pandas, pathlib |
-| Utilities | tqdm, rich, loguru, pydantic |
-
-## 4. Suggested Directory Structure
+## 7. Directory layout
 
 ```text
 project/
-├── datasets/
 ├── configs/
+├── datasets/                 # raw, interim, processed local data
 ├── docs/
-├── models/
-├── notebooks/
-├── outputs/
+├── examples/                 # runnable demonstrations
+├── models/                   # local checkpoints
+├── outputs/                  # generated figures and reports
 ├── src/
-│   ├── preprocessing/
-│   ├── segmentation/
-│   ├── features/
 │   ├── classifiers/
-│   ├── recommendation/
+│   ├── dataset/
+│   ├── deep_learning/
 │   ├── evaluation/
-│   ├── visualization/
-│   └── ui/
+│   ├── explainability/
+│   ├── features/
+│   ├── hybrid/
+│   ├── preprocessing/
+│   ├── recommendation/
+│   ├── segmentation/
+│   ├── ui/
+│   ├── utils/
+│   └── visualization/
 └── tests/
 ```

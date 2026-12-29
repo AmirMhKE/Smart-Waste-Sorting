@@ -10,6 +10,10 @@ Additionally, three different approaches will be implemented and compared in ter
 
 ## 2. Implementation Approaches
 
+The approaches below describe the project plan. The repository currently
+contains a preprocessing implementation and scaffolds for most classifier and
+system components; the complete approaches are not yet implemented.
+
 ### Approach 1: Classical Image Processing
 
 This approach uses traditional image processing techniques:
@@ -23,17 +27,26 @@ This approach uses traditional image processing techniques:
 - Color Processing
 - BLOB Analysis
 
-After preprocessing, handcrafted features such as color, shape, and texture are extracted and used to train an SVM classifier for waste category classification.
+For multi-object images, the intended classical path uses threshold-derived
+localization data for morphology, contour/connected-component analysis, and
+bounding-box extraction. Handcrafted color, shape, and texture features are
+then computed from object crops, with an SVM or another classical estimator
+used for waste category classification. The feature and classifier modules are
+currently scaffolds.
 
 ### Approach 2: Deep Learning
 
 This approach employs a pre-trained ResNet18 model using Transfer Learning. Instead of training a neural network from scratch, the pre-trained model is fine-tuned for waste classification.
 
-The original RGB image, after standard preprocessing, is fed directly into the model.
+The original RGB image, after standard preprocessing, is fed directly into the
+model. For multi-object localization, the binary threshold image is only an
+intermediate used to find crop coordinates. The classifier receives crops from
+the original RGB image so color and texture information is preserved.
 
 ### Approach 3: Hybrid Approach
 
-The RGB image is first enhanced using classical image processing techniques such as denoising, contrast enhancement, and color enhancement before being fed into the ResNet18 model.
+The planned hybrid path enhances RGB data with classical preprocessing before
+classification by a deep model. Its implementation is currently a scaffold.
 
 The objective is to investigate whether combining classical image processing with deep learning improves classification performance.
 
@@ -41,7 +54,12 @@ The objective is to investigate whether combining classical image processing wit
 
 Although the classifiers are trained using single-object images, the final system will also support images containing multiple waste objects.
 
-Segmentation, Morphological Operations, and BLOB Analysis are used to locate each object. Every detected object is cropped from the original image and classified independently.
+The intended shared localization flow preprocesses the image, converts it to
+grayscale as needed, and applies adaptive Gaussian thresholding. The resulting
+binary image is reserved for morphological operations, contours, connected
+components, and bounding boxes. Each detected object is cropped from the
+preserved original RGB image and classified independently. Segmentation and
+crop extraction are not implemented yet.
 
 This detection pipeline is shared across all three approaches and does not require training an additional object detection model.
 
@@ -195,7 +213,11 @@ For multi-object images, overall statistics are also presented.
 
 ## 6. Explainable AI
 
-Grad-CAM is used for deep learning models.
+Grad-CAM is planned for deep learning models. The repository also contains an
+adaptive threshold demonstration that saves the original RGB image, the
+preprocessed RGB image, and the localization mask separately. Intermediate
+classical results are intended for inspection; the broader explainability and
+visualization modules remain scaffolds.
 
 Intermediate results of the classical pipeline—including binary images, masks, object segmentation, and feature extraction results—are also displayed.
 
@@ -220,7 +242,10 @@ For multi-object detection:
 
 ## 8. User Interface
 
-A Streamlit application allows users to upload an image, select the desired approach, and inspect predictions, confidence scores, intermediate processing results, and performance comparisons.
+The planned Streamlit application allows users to upload an image, select the
+desired approach, and inspect predictions, confidence scores, intermediate
+processing results, and performance comparisons. The current UI is a minimal
+scaffold.
 
 ## 9. Technologies
 
