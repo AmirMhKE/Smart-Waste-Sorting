@@ -56,6 +56,7 @@ localization.
 | --- | --- |
 | `src.preprocessing` | Image validation and luminance helpers; noise, brightness, and contrast operations; manual/adaptive preprocessing pipeline; adaptive Gaussian thresholding. Implemented. |
 | `src.segmentation` | Binary morphology, contour detection/filtering/statistics/visualization, bounding-box extraction/filtering/visualization, and RGB object cropping are implemented. |
+| `src.classification` | Validates and organizes original RGB crops, optionally standardizes dimensions, tracks metadata, exports datasets, and summarizes crop statistics. Implemented. |
 | `src.features` | Intended color, shape, and texture feature extraction. Scaffold. |
 | `src.classifiers` | Intended classical estimators such as SVM, random forest, and KNN. Scaffold. |
 | `src.deep_learning` | Intended transfer-learning model factory. Scaffold. |
@@ -98,6 +99,12 @@ files are preferred. Each crop is paired with metadata. Cropping never uses
 the binary localization image; RGB channel values are retained in memory for
 later classification.
 
+`src.classification.rgb_crop_dataset` validates those RGB arrays or readable
+crop files, marks exact duplicates, and can resize with aspect preservation
+and letterboxing. By default it makes no pixel changes. It can export images
+under `crops/`, CSV and JSON metadata, an image manifest, and dataset
+statistics under `metadata/`.
+
 `src.segmentation.contour_detection` detects OpenCV contours with configurable
 retrieval and approximation modes, filters by geometry, and computes area,
 perimeter, axis-aligned and rotated boxes, centroid, convex hull, aspect ratio,
@@ -133,6 +140,7 @@ project/
 ├── models/                   # local checkpoints
 ├── outputs/                  # generated figures and reports
 ├── src/
+│   ├── classification/
 │   ├── classifiers/
 │   ├── dataset/
 │   ├── deep_learning/

@@ -59,7 +59,9 @@ as needed, applies adaptive Gaussian thresholding, and refines the binary mask
 with configurable morphology, then detects and filters contours, extracts
 validated bounding boxes, and crops objects from the preserved original RGB
 image. Those RGB crops retain color and texture for later independent
-classification. Feature extraction and classification modules remain planned.
+classification. The `src.classification.rgb_crop_dataset` stage validates,
+organizes, and optionally standardizes these crops before downstream use.
+Feature extraction and classifier modules remain planned.
 
 This detection pipeline is shared across all three approaches and does not require training an additional object detection model.
 

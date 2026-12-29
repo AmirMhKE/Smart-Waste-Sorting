@@ -42,7 +42,8 @@ RGB Image
 Threshold and morphology outputs are localization data only. Bounding boxes
 are applied to the preserved original RGB image, and resulting crops retain
 their original color, texture, and pixel values. The `src.preprocessing` and
-`src.segmentation` packages implement this localization and crop flow. Feature
+`src.preprocessing`, `src.segmentation`, and `src.classification` implement
+localization, RGB crop extraction, and crop dataset validation/export. Feature
 extraction, classifiers, recommendation, and full UI workflows remain
 incremental scaffolds.
 
@@ -70,11 +71,14 @@ crops = crop_objects(
 
 Run `python examples/bounding_boxes_demo.py MASK.png RGB_IMAGE` for box
 visualizations. Run `python examples/crop_objects_demo.py MASK.png RGB_IMAGE`
-to save object crops and a contact sheet.
+to save object crops and a contact sheet. Run
+`python examples/rgb_crop_dataset_demo.py CROP_DIR` to validate, standardize,
+and export RGB crop data with metadata and a preview grid.
 
 ## Project layout
 
 - `src/`: application code, split by responsibility.
+- `src/classification/`: validation, optional resizing, metadata, and dataset export for RGB crops.
 - `configs/`: YAML configuration and recommendation rules.
 - `datasets/`: raw, interim, and processed local data.
 - `examples/`: runnable preprocessing, localization, and crop demonstrations.

@@ -24,6 +24,9 @@
 - `src.segmentation.crop_objects` extracts padded or unpadded RGB crops from
   the original image, generates crop metadata, optionally saves crops, and
   provides crop-region/contact-sheet visualization utilities.
+- `src.classification.rgb_crop_dataset` validates and organizes RGB crops.
+  Resizing and letterboxing are optional; the default path preserves crop
+  pixels. Dataset export writes images, metadata, a manifest, and statistics.
 - Outside a selected threshold ROI, the output retains the corresponding
   grayscale input pixels. Inside the ROI, it contains thresholded values.
 - Segmentation stages through RGB object cropping are implemented. Feature
