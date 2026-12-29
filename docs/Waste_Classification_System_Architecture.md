@@ -25,10 +25,10 @@ Adaptive Gaussian Threshold (grayscale localization image)
 Morphology (opening/closing and optional operators)
        │
        ▼
-Contours / connected components (planned)
+Contour detection and filtering
        │
        ▼
-Bounding boxes and crop coordinates (planned)
+Connected components / bounding boxes (planned)
        │
        ▼
 Crops from preserved original RGB image
@@ -52,7 +52,7 @@ connected-object processing.
 | Package | Responsibility and current state |
 | --- | --- |
 | `src.preprocessing` | Image validation and luminance helpers; noise, brightness, and contrast operations; manual/adaptive preprocessing pipeline; adaptive Gaussian thresholding. Implemented. |
-| `src.segmentation` | Binary morphology is implemented; contours, connected components, bounding boxes, and crop extraction remain scaffolds. |
+| `src.segmentation` | Binary morphology and contour detection, filtering, statistics, and visualization are implemented; connected components, bounding boxes, and crop extraction remain scaffolds. |
 | `src.features` | Intended color, shape, and texture feature extraction. Scaffold. |
 | `src.classifiers` | Intended classical estimators such as SVM, random forest, and KNN. Scaffold. |
 | `src.deep_learning` | Intended transfer-learning model factory. Scaffold. |
@@ -81,6 +81,11 @@ gradient, top hat, and black hat operations with rectangle, ellipse, and cross
 kernels. `MorphologyPipeline` applies enabled operators in its configured
 order. The resulting mask is intended for later contour and connected
 component processing.
+
+`src.segmentation.contour_detection` detects OpenCV contours with configurable
+retrieval and approximation modes, filters by geometry, and computes area,
+perimeter, axis-aligned and rotated boxes, centroid, convex hull, aspect ratio,
+extent, and solidity. Drawing helpers return annotated copies for debugging.
 
 The classifier path must retain an RGB source independently of this threshold
 output. Once segmentation supplies bounding boxes, crop those regions from the

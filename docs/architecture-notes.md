@@ -15,8 +15,11 @@
   for cropping detected objects and passing those crops to classifiers.
 - `src.segmentation.morphology` implements erosion, dilation, opening, closing,
   gradient, top hat, and black hat for binary uint8 masks. Its pipeline runs
-  enabled operations in configured order; contour, connected-component,
-  bounding-box, and crop extraction are still scaffolds.
+  enabled operations in configured order.
+- `src.segmentation.contour_detection` detects and filters OpenCV contours,
+  computes geometric statistics, and draws debug overlays. Connected
+  components, bounding-box orchestration, and crop extraction remain
+  scaffolds.
 - Outside a selected threshold ROI, the output retains the corresponding
   grayscale input pixels. Inside the ROI, it contains thresholded values.
 - Segmentation, feature extraction, classical classifiers, deep-learning
