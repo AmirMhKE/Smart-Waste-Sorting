@@ -22,7 +22,10 @@ PreprocessingPipeline (RGB or grayscale, uint8)
 Adaptive Gaussian Threshold (grayscale localization image)
        │
        ▼
-Morphology / contours / connected components (planned)
+Morphology (opening/closing and optional operators)
+       │
+       ▼
+Contours / connected components (planned)
        │
        ▼
 Bounding boxes and crop coordinates (planned)
@@ -49,7 +52,7 @@ connected-object processing.
 | Package | Responsibility and current state |
 | --- | --- |
 | `src.preprocessing` | Image validation and luminance helpers; noise, brightness, and contrast operations; manual/adaptive preprocessing pipeline; adaptive Gaussian thresholding. Implemented. |
-| `src.segmentation` | Intended masks, contours, connected components, bounding boxes, and crop extraction. Scaffold. |
+| `src.segmentation` | Binary morphology is implemented; contours, connected components, bounding boxes, and crop extraction remain scaffolds. |
 | `src.features` | Intended color, shape, and texture feature extraction. Scaffold. |
 | `src.classifiers` | Intended classical estimators such as SVM, random forest, and KNN. Scaffold. |
 | `src.deep_learning` | Intended transfer-learning model factory. Scaffold. |
@@ -62,7 +65,7 @@ connected-object processing.
 | `src.ui` | Streamlit entry point; currently a minimal application scaffold. |
 | `src.utils` | Configuration and logging helpers. |
 
-## 4. Preprocessing contract
+## 4. Preprocessing and morphology contracts
 
 `src.preprocessing.operations` accepts non-empty `uint8` grayscale arrays with
 shape `(height, width)` or RGB arrays with shape `(height, width, 3)`. Color
@@ -71,6 +74,13 @@ applies configured noise, brightness, and contrast steps in order; adaptive
 mode can select regions using image assessment. The separate
 `AdaptiveGaussianThreshold` operation takes the preprocessed image and returns
 a same-size grayscale/binary image for object localization.
+
+`src.segmentation.morphology` accepts non-empty 2-D `uint8` masks containing
+only 0 and 255. It provides erosion, dilation, opening, closing, morphological
+gradient, top hat, and black hat operations with rectangle, ellipse, and cross
+kernels. `MorphologyPipeline` applies enabled operators in its configured
+order. The resulting mask is intended for later contour and connected
+component processing.
 
 The classifier path must retain an RGB source independently of this threshold
 output. Once segmentation supplies bounding boxes, crop those regions from the

@@ -54,12 +54,11 @@ The objective is to investigate whether combining classical image processing wit
 
 Although the classifiers are trained using single-object images, the final system will also support images containing multiple waste objects.
 
-The intended shared localization flow preprocesses the image, converts it to
-grayscale as needed, and applies adaptive Gaussian thresholding. The resulting
-binary image is reserved for morphological operations, contours, connected
-components, and bounding boxes. Each detected object is cropped from the
-preserved original RGB image and classified independently. Segmentation and
-crop extraction are not implemented yet.
+The shared localization flow preprocesses the image, converts it to grayscale
+as needed, applies adaptive Gaussian thresholding, and refines the binary mask
+with configurable morphology. Contours, connected components, bounding boxes,
+and crop extraction are planned next. Each detected object will be cropped
+from the preserved original RGB image and classified independently.
 
 This detection pipeline is shared across all three approaches and does not require training an additional object detection model.
 

@@ -13,6 +13,10 @@
   feature extraction or classification.
 - The threshold result is for localization only. Keep the original RGB image
   for cropping detected objects and passing those crops to classifiers.
+- `src.segmentation.morphology` implements erosion, dilation, opening, closing,
+  gradient, top hat, and black hat for binary uint8 masks. Its pipeline runs
+  enabled operations in configured order; contour, connected-component,
+  bounding-box, and crop extraction are still scaffolds.
 - Outside a selected threshold ROI, the output retains the corresponding
   grayscale input pixels. Inside the ROI, it contains thresholded values.
 - Segmentation, feature extraction, classical classifiers, deep-learning
