@@ -1,0 +1,14 @@
+seed: 42
+train_horizontal_flip: 0.5
+calibration_percent: 30
+paths:
+  dataset: datasets/raw/realwaste/realwaste-main/RealWaste
+  manifest: manifests/realwaste_v1.csv
+  classes: manifests/realwaste_v1_classes.json
+  metadata: manifests/realwaste_v1_metadata.json
+  groups: manifests/realwaste_v1_groups.csv
+  roles: manifests/realwaste_v1_validation_roles.csv
+loader:
+  batch_size: 32
+  num_workers: 2
+  pin_memory_if_cuda: true
