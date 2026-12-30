@@ -1,0 +1,73 @@
+group_id,relative_path,group_type,split,probable_same_pairs,precautionary_pairs
+G0001,Cardboard/Cardboard_132.jpg,precautionary,validation,0,1
+G0001,Cardboard/Cardboard_158.jpg,precautionary,validation,0,1
+G0002,Food Organics/Food Organics_178.jpg,precautionary,train,0,2
+G0002,Food Organics/Food Organics_199.jpg,precautionary,train,0,2
+G0002,Food Organics/Food Organics_73.jpg,precautionary,train,0,2
+G0003,Food Organics/Food Organics_81.jpg,probable_same_object,test,1,0
+G0003,Food Organics/Food Organics_82.jpg,probable_same_object,test,1,0
+G0004,Glass/Glass_144.jpg,precautionary,validation,0,1
+G0004,Glass/Glass_325.jpg,precautionary,validation,0,1
+G0005,Glass/Glass_189.jpg,precautionary,validation,0,1
+G0005,Glass/Glass_249.jpg,precautionary,validation,0,1
+G0006,Glass/Glass_208.jpg,precautionary,validation,0,1
+G0006,Glass/Glass_210.jpg,precautionary,validation,0,1
+G0007,Glass/Glass_282.jpg,precautionary,validation,0,1
+G0007,Glass/Glass_284.jpg,precautionary,validation,0,1
+G0008,Glass/Glass_34.jpg,precautionary,test,0,1
+G0008,Glass/Glass_36.jpg,precautionary,test,0,1
+G0009,Metal/Metal_193.jpg,precautionary,validation,0,2
+G0009,Metal/Metal_700.jpg,precautionary,validation,0,2
+G0009,Metal/Metal_735.jpg,precautionary,validation,0,2
+G0010,Metal/Metal_216.jpg,probable_same_object,train,1,0
+G0010,Metal/Metal_217.jpg,probable_same_object,train,1,0
+G0011,Metal/Metal_383.jpg,precautionary,validation,0,1
+G0011,Metal/Metal_433.jpg,precautionary,validation,0,1
+G0012,Metal/Metal_393.jpg,precautionary,validation,0,2
+G0012,Metal/Metal_437.jpg,precautionary,validation,0,2
+G0012,Metal/Metal_449.jpg,precautionary,validation,0,2
+G0013,Metal/Metal_435.jpg,precautionary,validation,0,1
+G0013,Metal/Metal_628.jpg,precautionary,validation,0,1
+G0014,Metal/Metal_436.jpg,precautionary,test,0,1
+G0014,Metal/Metal_442.jpg,precautionary,test,0,1
+G0015,Metal/Metal_439.jpg,precautionary,validation,0,1
+G0015,Metal/Metal_632.jpg,precautionary,validation,0,1
+G0016,Metal/Metal_525.jpg,precautionary,validation,0,1
+G0016,Metal/Metal_526.jpg,precautionary,validation,0,1
+G0017,Metal/Metal_546.jpg,precautionary,validation,0,1
+G0017,Metal/Metal_549.jpg,precautionary,validation,0,1
+G0018,Metal/Metal_593.jpg,precautionary,validation,0,1
+G0018,Metal/Metal_597.jpg,precautionary,validation,0,1
+G0019,Metal/Metal_655.jpg,precautionary,validation,0,1
+G0019,Metal/Metal_658.jpg,precautionary,validation,0,1
+G0020,Metal/Metal_770.jpg,precautionary,validation,0,1
+G0020,Metal/Metal_771.jpg,precautionary,validation,0,1
+G0021,Metal/Metal_781.jpg,probable_same_object,validation,1,0
+G0021,Metal/Metal_782.jpg,probable_same_object,validation,1,0
+G0022,Miscellaneous Trash/Miscellaneous Trash_191.jpg,probable_same_object,train,1,0
+G0022,Miscellaneous Trash/Miscellaneous Trash_194.jpg,probable_same_object,train,1,0
+G0023,Miscellaneous Trash/Miscellaneous Trash_477.jpg,precautionary,validation,0,1
+G0023,Miscellaneous Trash/Miscellaneous Trash_99.jpg,precautionary,validation,0,1
+G0024,Paper/Paper_292.jpg,precautionary,train,0,1
+G0024,Paper/Paper_293.jpg,precautionary,train,0,1
+G0025,Paper/Paper_340.jpg,precautionary,validation,0,1
+G0025,Paper/Paper_342.jpg,precautionary,validation,0,1
+G0026,Paper/Paper_361.jpg,precautionary,train,0,1
+G0026,Paper/Paper_362.jpg,precautionary,train,0,1
+G0027,Plastic/Plastic_157.jpg,precautionary,train,0,1
+G0027,Plastic/Plastic_301.jpg,precautionary,train,0,1
+G0028,Plastic/Plastic_190.jpg,precautionary,train,0,1
+G0028,Plastic/Plastic_668.jpg,precautionary,train,0,1
+G0029,Plastic/Plastic_202.jpg,precautionary,train,0,1
+G0029,Plastic/Plastic_278.jpg,precautionary,train,0,1
+G0030,Plastic/Plastic_218.jpg,precautionary,test,0,1
+G0030,Plastic/Plastic_221.jpg,precautionary,test,0,1
+G0031,Plastic/Plastic_230.jpg,precautionary,train,0,1
+G0031,Plastic/Plastic_313.jpg,precautionary,train,0,1
+G0032,Plastic/Plastic_489.jpg,precautionary,test,0,1
+G0032,Plastic/Plastic_491.jpg,precautionary,test,0,1
+G0033,Plastic/Plastic_688.jpg,precautionary,test,1,1
+G0033,Plastic/Plastic_703.jpg,precautionary,test,1,1
+G0033,Plastic/Plastic_733.jpg,precautionary,test,1,1
+G0034,Textile Trash/Textile Trash_293.jpg,precautionary,train,0,1
+G0034,Textile Trash/Textile Trash_294.jpg,precautionary,train,0,1

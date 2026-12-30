@@ -1,0 +1,47 @@
+{
+  "seed": 42,
+  "ratios_percent": {
+    "train": 70,
+    "validation": 15,
+    "test": 15
+  },
+  "class_to_id": {
+    "Cardboard": 0,
+    "Food Organics": 1,
+    "Glass": 2,
+    "Metal": 3,
+    "Miscellaneous Trash": 4,
+    "Paper": 5,
+    "Plastic": 6,
+    "Textile Trash": 7,
+    "Vegetation": 8
+  },
+  "split_totals": {
+    "train": 3326,
+    "validation": 713,
+    "test": 713
+  },
+  "dataset_sha256": "b6e15d0e0f67d1bcb84eaa721f239858968dc065161fd312a4ad4bd3d827b63d",
+  "manifest_sha256": "cc3d8e2839e18a48fe5c5ce7bc9bfa1f7a59f84ef82f584838e82f28ce643fec",
+  "thresholds": {
+    "phash_only": 6,
+    "dhash_only": 5,
+    "both": 10
+  },
+  "reviewed_pairs": 184,
+  "split_groups": 34,
+  "pair_decisions": {
+    "different": 146,
+    "keep_together": 33,
+    "probable_same": 5
+  },
+  "group_types": {
+    "precautionary": 30,
+    "probable_same_object": 4
+  },
+  "group_members_by_type": {
+    "precautionary": 64,
+    "probable_same_object": 8
+  },
+  "path_root": "RealWaste directory containing the nine class directories"
+}
