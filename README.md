@@ -90,3 +90,18 @@ and export RGB crop data with metadata and a preview grid.
 
 YAML defaults live in `configs/`; do not store credentials or personal data in
 tracked configuration.
+
+## Interactive preprocessing workbench
+
+Launch the Streamlit interface from the repository root to inspect uploaded
+images through enhancement, adaptive thresholding, morphology, contour
+filtering, bounding boxes, and RGB crop extraction:
+
+```bash
+streamlit run src/ui/app.py
+```
+
+The sidebar exposes the supported stage settings. The Stage explorer shows
+intermediate images and adjacent-stage comparisons; Masks, crops & metadata
+includes artifact downloads. Object crops are always extracted from the
+original uploaded RGB image.

@@ -6,6 +6,16 @@ from .brightness import correct_brightness, exposure_stats
 from .contrast import contrast_stats, enhance_contrast
 from .noise import reduce_noise
 from .pipeline import PreprocessingPipeline, PreprocessingStep
+from .workbench import (
+    ContourRejection,
+    CropSizeFilteringStage,
+    ObjectCrop,
+    PreprocessingWorkbench,
+    ProcessingStage,
+    StageRecord,
+    WorkbenchConfig,
+    WorkbenchResult,
+)
 
 __all__ = [
     "AdaptiveConfig",
@@ -13,6 +23,14 @@ __all__ = [
     "ImageAssessment",
     "PreprocessingPipeline",
     "PreprocessingStep",
+    "PreprocessingWorkbench",
+    "CropSizeFilteringStage",
+    "ContourRejection",
+    "ProcessingStage",
+    "StageRecord",
+    "WorkbenchConfig",
+    "WorkbenchResult",
+    "ObjectCrop",
     "assess_image",
     "adaptive_gaussian_threshold",
     "contrast_stats",
