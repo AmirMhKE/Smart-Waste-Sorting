@@ -1,158 +1,377 @@
-"""Composable manual and adaptive image preprocessing pipelines."""
+"""Canonical configurable preprocessing and object-localization pipeline."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Literal
+from dataclasses import asdict, dataclass, field
+from time import perf_counter
+from typing import Any, Protocol
 
 import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .assessment import AdaptiveConfig, ImageAssessment, assess_image
-from .brightness import correct_brightness
-from .contrast import enhance_contrast
-from .noise import reduce_noise
-from .operations import Image, validate_image, validate_mask
+from .color_space import ColorSpaceConfig, ColorSpaceConversionStage
+from .contour_filter import (
+    ContourFilterConfig,
+    ContourFilteringStage,
+    ContourRejection,
+    FilteredContour,
+)
+from .contours import ContourExtractionConfig, ContourExtractionStage
+from .contrast import ContrastConfig, ContrastEnhancementStage
+from .crop_filter import CropSizeConfig, CropSizeFilteringStage
+from .crop_objects import ObjectCrop, ObjectCroppingConfig, ObjectCroppingStage
+from .edge_detection import EdgeDetectionConfig, EdgeDetectionStage
+from .morphology import MorphologicalProcessingStage, MorphologyConfig
+from .noise_reduction import NoiseReductionConfig, NoiseReductionStage
+from .threshold import ThresholdConfig, ThresholdStage
 
-OperationName = Literal["noise", "brightness", "contrast"]
-PipelineMode = Literal["manual", "adaptive"]
-_OPERATIONS = {
-    "noise": reduce_noise,
-    "brightness": correct_brightness,
-    "contrast": enhance_contrast,
-}
+Image = NDArray[np.uint8]
+Contour = NDArray[np.int32]
+
+
+class ProcessingStage(Protocol):
+    """Common callable contract used by independently configured stages."""
+
+    def process(self, data: Any, config: Any) -> Any: ...
 
 
 @dataclass
-class PreprocessingStep:
-    """One named operation in a pipeline.
+class PreprocessingConfig:
+    """Complete configuration for every stage of the canonical pipeline."""
 
-    ``params`` are passed as keyword arguments to the operation. Set
-    ``enabled=False`` to skip the step while retaining its position.
-    """
+    noise_method: str = "Bilateral Filter"
+    noise_kernel: int = 5
+    gaussian_sigma: float = 1.0
+    bilateral_color_sigma: float = 50.0
+    bilateral_space_sigma: float = 50.0
+    border_type: str = "reflect101"
+    contrast_method: str = "CLAHE"
+    clip_limit: float = 2.0
+    tile_grid_size: int = 8
+    color_space: str = "Grayscale"
+    channel: str = "All"
+    threshold_method: str = "Otsu"
+    threshold_value: int = 127
+    block_size: int = 21
+    threshold_c: float = 4.0
+    invert: bool = False
+    opening: bool = True
+    closing: bool = True
+    erosion: bool = False
+    dilation: bool = False
+    kernel_shape: str = "Ellipse"
+    kernel_size: int = 5
+    iterations: int = 1
+    edge_method: str = "None"
+    canny_low: int = 60
+    canny_high: int = 150
+    sobel_kernel: int = 3
+    contour_mode: str = "External"
+    min_area: float = 100.0
+    max_area: float = 0.0
+    min_aspect_ratio: float = 0.0
+    max_aspect_ratio: float = 100.0
+    min_solidity: float = 0.0
+    min_circularity: float = 0.0
+    min_crop_width: int = 1
+    min_crop_height: int = 1
+    max_crop_width: int = 4096
+    max_crop_height: int = 4096
+    crop_padding: int = 0
 
-    operation: OperationName
-    enabled: bool = True
-    params: dict[str, Any] = field(default_factory=dict)
 
-    def __post_init__(self) -> None:
-        if self.operation not in _OPERATIONS:
-            raise ValueError(f"unknown operation: {self.operation}")
+@dataclass
+class StageRecord:
+    """One stage's output, runtime, and effective parameters."""
+
+    name: str
+    image: Image
+    elapsed_ms: float
+    parameters: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class PreprocessingResult:
+    """Structured output with every intermediate and accepted object crop."""
+
+    original: Image
+    stages: dict[str, StageRecord]
+    contours: list[Contour]
+    filtered_contours: list[Contour]
+    rejected_contours: list[ContourRejection]
+    crops: list[ObjectCrop]
+    metadata: dict[str, Any]
+    geometric_contours: list[FilteredContour]
+    crop_filter_statistics: dict[str, int]
+
+    @property
+    def final_objects(self) -> list[ObjectCrop]:
+        """Return accepted crops as the final pipeline objects."""
+        return self.crops
+
+    @property
+    def final_output(self) -> list[ObjectCrop]:
+        """Alias for the final accepted preprocessed objects."""
+        return self.crops
 
 
 class PreprocessingPipeline:
-    """Apply ordered steps manually or select them from per-image assessment.
+    """Run all configured stages in the project's canonical order."""
 
-    Args:
-        steps: Ordered sequence of ``PreprocessingStep`` objects. The list can
-            be edited to reorder, enable, or disable operations at runtime. In
-            adaptive mode, omitted steps enable noise, brightness, and contrast
-            in that order; explicitly passing an empty list disables all steps.
-        mode: ``manual`` always runs enabled steps. ``adaptive`` analyzes each
-            current image before each enabled step and skips operations whose
-            quality assessment does not identify a region to improve.
-        adaptive_config: Thresholds and tile layout for adaptive assessment.
+    def __init__(self, config: PreprocessingConfig | None = None) -> None:
+        self.config = config or PreprocessingConfig()
+        self.noise_stage = NoiseReductionStage()
+        self.contrast_stage = ContrastEnhancementStage()
+        self.color_stage = ColorSpaceConversionStage()
+        self.threshold_stage = ThresholdStage()
+        self.morphology_stage = MorphologicalProcessingStage()
+        self.edge_stage = EdgeDetectionStage()
+        self.contour_stage = ContourExtractionStage()
+        self.contour_filter_stage = ContourFilteringStage()
+        self.crop_filter_stage = CropSizeFilteringStage()
+        self.crop_stage = ObjectCroppingStage()
 
-    Example:
-        >>> pipeline = PreprocessingPipeline(mode="adaptive")
-        >>> result = pipeline.process(rgb_image)
-    """
+    def process(self, rgb: Image) -> PreprocessingResult:
+        """Execute the full workflow and retain every stage output and metric."""
+        if (
+            not isinstance(rgb, np.ndarray)
+            or rgb.dtype != np.uint8
+            or rgb.ndim != 3
+            or rgb.shape[2] != 3
+            or not rgb.size
+        ):
+            raise ValueError("rgb must be a non-empty uint8 RGB image")
+        c = self.config
+        original = rgb.copy()
+        records: dict[str, StageRecord] = {}
 
-    def __init__(
-        self,
-        steps: list[PreprocessingStep] | None = None,
-        *,
-        mode: PipelineMode = "manual",
-        adaptive_config: AdaptiveConfig | None = None,
-    ) -> None:
-        if mode not in ("manual", "adaptive"):
-            raise ValueError("mode must be 'manual' or 'adaptive'")
-        if steps is None and mode == "adaptive":
-            steps = [PreprocessingStep("noise"), PreprocessingStep("brightness"), PreprocessingStep("contrast")]
-        self.steps = list(steps or [])
-        self.mode = mode
-        self.adaptive_config = adaptive_config or AdaptiveConfig()
-        self.last_assessment: ImageAssessment | None = None
+        def run(name: str, operation: Any, image: Image, parameters: dict[str, Any]) -> Image:
+            start = perf_counter()
+            output = operation()
+            records[name] = StageRecord(name, output, (perf_counter() - start) * 1000, parameters)
+            return output
 
-    def analyze(self, image: NDArray[Any]) -> ImageAssessment:
-        """Analyze an image without modifying it and return quality/ROI metrics."""
-        assessment = assess_image(image, self.adaptive_config)
-        self.last_assessment = assessment
-        return assessment
-
-    @staticmethod
-    def _feather_mask(
-        mask: NDArray[np.bool_], config: AdaptiveConfig
-    ) -> NDArray[np.float32]:
-        """Create a soft ROI alpha mask to reduce visible tile boundaries."""
-        alpha = mask.astype(np.float32)
-        if not np.any(mask) or config.feather_fraction == 0:
-            return alpha
-        tile_scale = min(
-            mask.shape[0] / config.tile_rows,
-            mask.shape[1] / config.tile_cols,
+        records["Original Image"] = StageRecord("Original Image", original, 0.0, {})
+        denoised = run(
+            "Noise Reduction",
+            lambda: self.noise_stage.process(
+                original,
+                NoiseReductionConfig(
+                    c.noise_method,
+                    c.noise_kernel,
+                    c.gaussian_sigma,
+                    c.bilateral_color_sigma,
+                    c.bilateral_space_sigma,
+                    c.border_type,
+                ),
+            ),
+            original,
+            {
+                "method": c.noise_method,
+                "kernel": c.noise_kernel,
+                "gaussian_sigma": c.gaussian_sigma,
+                "bilateral_color_sigma": c.bilateral_color_sigma,
+                "bilateral_space_sigma": c.bilateral_space_sigma,
+                "border_type": c.border_type,
+            },
         )
-        sigma = max(0.5, tile_scale * config.feather_fraction)
-        softened = cv2.GaussianBlur(alpha, (0, 0), sigmaX=sigma, sigmaY=sigma)
-        # Keep fully selected interiors strong while softly reducing the edge.
-        return np.maximum(alpha * 0.75, softened)
+        enhanced = run(
+            "Contrast Enhancement",
+            lambda: self.contrast_stage.process(
+                denoised, ContrastConfig(c.contrast_method, c.clip_limit, c.tile_grid_size)
+            ),
+            denoised,
+            {
+                "method": c.contrast_method,
+                "clip_limit": c.clip_limit,
+                "tile_grid_size": c.tile_grid_size,
+            },
+        )
+        converted = run(
+            "Color Space",
+            lambda: self.color_stage.process(enhanced, ColorSpaceConfig(c.color_space, c.channel)),
+            enhanced,
+            {"color_space": c.color_space, "channel": c.channel},
+        )
+        threshold_config = ThresholdConfig(
+            c.threshold_method,
+            c.threshold_value,
+            c.block_size,
+            c.threshold_c,
+            c.invert,
+            c.color_space,
+        )
+        threshold = run(
+            "Threshold",
+            lambda: self.threshold_stage.process(converted, threshold_config),
+            converted,
+            {
+                "method": c.threshold_method,
+                "value": c.threshold_value,
+                "block_size": c.block_size,
+                "constant_c": c.threshold_c,
+                "inverse": c.invert,
+                "color_space": c.color_space,
+            },
+        )
+        morphology_config = MorphologyConfig(
+            c.opening, c.closing, c.erosion, c.dilation, c.kernel_shape, c.kernel_size, c.iterations
+        )
+        mask = run(
+            "Morphology",
+            lambda: self.morphology_stage.process(threshold, morphology_config),
+            threshold,
+            asdict(morphology_config),
+        )
+        edge_config = EdgeDetectionConfig(c.edge_method, c.canny_low, c.canny_high, c.sobel_kernel)
+        edges = run(
+            "Edge Detection",
+            lambda: self.edge_stage.process(mask, edge_config),
+            mask,
+            asdict(edge_config),
+        )
+        contour_input = mask if c.edge_method == "None" else edges
+        extraction_config = ContourExtractionConfig(c.contour_mode)
+        start = perf_counter()
+        contours = self.contour_stage.process(contour_input, extraction_config)
+        records["Contours"] = StageRecord(
+            "Contours",
+            self.contour_stage.draw(original, contours, (255, 128, 0)),
+            (perf_counter() - start) * 1000,
+            {"retrieval": c.contour_mode, "count": len(contours)},
+        )
+        filter_config = ContourFilterConfig(
+            c.min_area,
+            c.max_area,
+            c.min_aspect_ratio,
+            c.max_aspect_ratio,
+            c.min_solidity,
+            c.min_circularity,
+        )
+        start = perf_counter()
+        geometry = self.contour_filter_stage.process(contours, filter_config)
+        geometric_view = original.copy()
+        for item in geometry.accepted:
+            cv2.drawContours(geometric_view, [item.contour], -1, (0, 255, 0), 2)
+        for item in geometry.rejected:
+            cv2.drawContours(geometric_view, [contours[item.contour_index]], -1, (255, 0, 0), 2)
+        records["Filtered Contours"] = StageRecord(
+            "Filtered Contours",
+            geometric_view,
+            (perf_counter() - start) * 1000,
+            {
+                **asdict(filter_config),
+                "accepted": len(geometry.accepted),
+                "rejected": len(geometry.rejected),
+            },
+        )
+        crop_config = CropSizeConfig(
+            c.min_crop_width, c.min_crop_height, c.max_crop_width, c.max_crop_height
+        )
+        start = perf_counter()
+        size = self.crop_filter_stage.process(geometry.accepted, crop_config)
+        crop_rejections = [
+            ContourRejection(
+                geometry.accepted[item.contour_index].source_index, item.bbox, item.reasons
+            )
+            for item in size.rejected
+        ]
+        rejected = [*geometry.rejected, *crop_rejections]
+        accepted_contours = [item.contour for item in size.accepted]
+        filtered_view = original.copy()
+        for item in size.accepted:
+            cv2.drawContours(filtered_view, [item.contour], -1, (0, 255, 0), 2)
+            x, y, width, height = item.bbox
+            cv2.rectangle(filtered_view, (x, y), (x + width - 1, y + height - 1), (0, 255, 0), 2)
+        labels = {
+            "Width below minimum threshold": "W < min",
+            "Height below minimum threshold": "H < min",
+            "Width above maximum threshold": "W > max",
+            "Height above maximum threshold": "H > max",
+        }
+        for item in rejected:
+            cv2.drawContours(filtered_view, [contours[item.contour_index]], -1, (255, 0, 0), 2)
+            if item.reasons != ("Failed contour filtering",):
+                x, y, _, _ = item.bbox
+                text = ", ".join(labels.get(reason, reason) for reason in item.reasons)
+                cv2.putText(
+                    filtered_view,
+                    text,
+                    (x, max(12, y - 4)),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.4,
+                    (255, 0, 0),
+                    1,
+                    cv2.LINE_AA,
+                )
+        records["Crop Size Filtering"] = StageRecord(
+            "Crop Size Filtering",
+            filtered_view,
+            (perf_counter() - start) * 1000,
+            {
+                **asdict(crop_config),
+                "geometric_pass": len(geometry.accepted),
+                "accepted": len(size.accepted),
+                "rejected": len(size.rejected),
+            },
+        )
+        crop_config_obj = ObjectCroppingConfig(c.crop_padding)
+        start = perf_counter()
+        crops = self.crop_stage.process(original, size.accepted, crop_config_obj)
+        crop_view = original.copy()
+        for crop in crops:
+            x, y, width, height = (
+                crop.metadata.bbox_x,
+                crop.metadata.bbox_y,
+                crop.metadata.bbox_width,
+                crop.metadata.bbox_height,
+            )
+            cv2.rectangle(crop_view, (x, y), (x + width - 1, y + height - 1), (0, 255, 0), 2)
+        records["Object Cropping"] = StageRecord(
+            "Object Cropping",
+            crop_view,
+            (perf_counter() - start) * 1000,
+            {"padding": c.crop_padding, "objects": len(crops)},
+        )
+        statistics = {
+            "total_contours": len(contours),
+            "passed_geometric_filter": len(geometry.accepted),
+            "rejected_by_min_width": size.rejected_by_min_width,
+            "rejected_by_min_height": size.rejected_by_min_height,
+            "rejected_by_max_width": size.rejected_by_max_width,
+            "rejected_by_max_height": size.rejected_by_max_height,
+            "failed_contour_filter": len(geometry.rejected),
+            "final_accepted_contours": len(size.accepted),
+            "accepted_crops": len(crops),
+        }
+        metadata = {
+            "image_shape": list(original.shape),
+            **statistics,
+            "crop_size_constraints": asdict(crop_config),
+            "rejected_contours": [
+                {
+                    "contour_index": item.contour_index,
+                    "bbox": list(item.bbox),
+                    "reasons": list(item.reasons),
+                }
+                for item in rejected
+            ],
+        }
+        return PreprocessingResult(
+            original,
+            records,
+            contours,
+            accepted_contours,
+            rejected,
+            crops,
+            metadata,
+            geometry.accepted,
+            statistics,
+        )
 
-    @staticmethod
-    def _blend_alpha(original: Image, processed: Image, alpha: NDArray[np.float32]) -> Image:
-        """Blend a local operation with its input using a per-pixel alpha map."""
-        if original.ndim == 3:
-            alpha = alpha[:, :, None]
-        values = original.astype(np.float32) * (1.0 - alpha) + processed.astype(np.float32) * alpha
-        return np.clip(np.rint(values), 0, 255).astype(np.uint8)
 
-    def _process_adaptive(self, result: Image) -> Image:
-        for step in self.steps:
-            if not step.enabled:
-                continue
-            assessment = self.analyze(result)
-            auto_mask = getattr(assessment, f"{step.operation}_mask")
-            if not np.any(auto_mask):
-                continue
-
-            alpha = self._feather_mask(auto_mask, self.adaptive_config)
-            params = dict(step.params)
-            explicit_mask = params.pop("mask", None)
-            if explicit_mask is not None:
-                requested = validate_mask(explicit_mask, result.shape[:2])
-                assert requested is not None
-                alpha *= requested
-            active = alpha > 0.01
-            if not np.any(active):
-                continue
-            processed = _OPERATIONS[step.operation](result, mask=active, **params)
-            result = self._blend_alpha(result, processed, alpha)
-        return result
-
-    def process(self, image: NDArray[Any]) -> Image:
-        """Run configured steps and return an optimized uint8 image.
-
-        Manual mode always runs enabled steps. Adaptive mode assesses exposure,
-        contrast, and noise and applies each enabled operation only where its
-        configured thresholds indicate likely degradation.
-        """
-        result = validate_image(image).copy()
-        if self.mode == "adaptive":
-            self.analyze(result)
-            return self._process_adaptive(result)
-        for step in self.steps:
-            if step.enabled:
-                result = _OPERATIONS[step.operation](result, **step.params)
-        return result
-
-    def add(self, operation: OperationName, **params: Any) -> PreprocessingStep:
-        """Append an enabled step and return it for later configuration."""
-        step = PreprocessingStep(operation=operation, params=params)
-        self.steps.append(step)
-        return step
-
-    def enable(self, operation: OperationName, enabled: bool = True) -> None:
-        """Set all steps with the given operation name to enabled/disabled."""
-        for step in self.steps:
-            if step.operation == operation:
-                step.enabled = enabled
+# Names retained for applications that used the earlier workbench API.
+WorkbenchConfig = PreprocessingConfig
+WorkbenchResult = PreprocessingResult
+PreprocessingWorkbench = PreprocessingPipeline

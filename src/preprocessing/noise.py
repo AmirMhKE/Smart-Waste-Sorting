@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 
 from .operations import Image, Mask, blend_roi, validate_image, validate_mask
 
-NoiseMethod = Literal["gaussian", "median", "bilateral"]
+NoiseMethod = Literal["gaussian", "median", "bilateral", "none"]
 
 
 def reduce_noise(
@@ -22,6 +22,7 @@ def reduce_noise(
     sigma: float = 1.0,
     color_sigma: float = 50.0,
     space_sigma: float = 50.0,
+    border_type: int = cv2.BORDER_REFLECT_101,
 ) -> Image:
     """Denoise an RGB or grayscale image, optionally only within an ROI.
 
@@ -47,12 +48,18 @@ def reduce_noise(
     if sigma < 0 or color_sigma <= 0 or space_sigma <= 0:
         raise ValueError("sigma must be nonnegative and bilateral sigmas must be positive")
 
+    if method == "none":
+        return source.copy()
     if method == "gaussian":
-        processed = cv2.GaussianBlur(source, (kernel_size, kernel_size), sigma)
+        processed = cv2.GaussianBlur(
+            source, (kernel_size, kernel_size), sigma, borderType=border_type
+        )
     elif method == "median":
         processed = cv2.medianBlur(source, kernel_size)
     elif method == "bilateral":
-        processed = cv2.bilateralFilter(source, kernel_size, color_sigma, space_sigma)
+        processed = cv2.bilateralFilter(
+            source, kernel_size, color_sigma, space_sigma, borderType=border_type
+        )
     else:
-        raise ValueError("method must be 'gaussian', 'median', or 'bilateral'")
+        raise ValueError("method must be 'none', 'gaussian', 'median', or 'bilateral'")
     return blend_roi(source, processed, mask)

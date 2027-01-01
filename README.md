@@ -25,48 +25,32 @@ Large PyTorch wheels can be platform-specific; choose the appropriate
 installation source for your hardware if needed. No model weights or datasets
 are downloaded by this scaffold.
 
-## Finalized classical image pipeline
+## Canonical preprocessing pipeline
 
 ```text
 RGB Image
-    → Preprocessing
-    → Adaptive Gaussian Thresholding
-    → Morphological Operations
-    → Contour Detection
-    → Bounding Box Extraction
-    → Crop Objects from Original RGB Image
-    → Original RGB Crops
-    → Feature Extraction / Deep Learning Classifier
+    → Noise Reduction → Contrast Enhancement → Color Space Conversion
+    → Threshold / Segmentation → Morphological Processing → Edge Detection
+    → Contour Extraction → Contour Filtering → Crop Size Filtering
+    → Object Cropping from Original RGB → Final Preprocessed Objects
 ```
 
-Threshold and morphology outputs are localization data only. Bounding boxes
-are applied to the preserved original RGB image, and resulting crops retain
-their original color, texture, and pixel values. The `src.preprocessing` and
-`src.preprocessing`, `src.segmentation`, and `src.classification` implement
-localization, RGB crop extraction, and crop dataset validation/export. Feature
-extraction, classifiers, recommendation, and full UI workflows remain
-incremental scaffolds.
+`src.preprocessing.pipeline.PreprocessingPipeline` is the single source of
+truth for this flow. It returns a `PreprocessingResult` with every stage image,
+contour decisions, crop-size statistics, object crops, and processing metadata.
+Threshold and morphology images are localization data; accepted crops are
+always taken from the preserved original RGB image.
 
-After obtaining a cleaned binary mask and its matching original RGB image,
-objects can be detected and cropped like this:
+Run the complete pipeline using the project defaults:
 
 ```python
-from src.segmentation import (
-    crop_objects,
-    detect_contours,
-    extract_bounding_boxes,
-    filter_contours,
-)
+from src.preprocessing.pipeline import PreprocessingPipeline
+from src.utils.config import load_preprocessing_config
 
-contours = filter_contours(detect_contours(clean_mask), min_area=300)
-boxes = extract_bounding_boxes(original_rgb, contours)
-crops = crop_objects(
-    original_rgb,
-    boxes,
-    padding_enabled=True,
-    padding_size=8,
-    output_dir="outputs/crops",
-)
+result = PreprocessingPipeline(load_preprocessing_config()).process(rgb_image)
+print(result.metadata)
+for crop in result.final_objects:
+    print(crop.metadata, crop.image.shape)
 ```
 
 Run `python examples/bounding_boxes_demo.py MASK.png RGB_IMAGE` for box
@@ -88,20 +72,19 @@ and export RGB crop data with metadata and a preview grid.
 
 ## Configuration
 
-YAML defaults live in `configs/`; do not store credentials or personal data in
-tracked configuration.
+The complete pipeline defaults live in the `preprocessing` section of
+`configs/default.yaml` and load into a typed `PreprocessingConfig`. Streamlit
+overrides those defaults with its persistent sidebar settings.
 
 ## Interactive preprocessing workbench
 
-Launch the Streamlit interface from the repository root to inspect uploaded
-images through enhancement, adaptive thresholding, morphology, contour
-filtering, bounding boxes, and RGB crop extraction:
+Launch Streamlit from the repository root to configure and inspect the same
+backend pipeline stage by stage:
 
 ```bash
 streamlit run src/ui/app.py
 ```
 
-The sidebar exposes the supported stage settings. The Stage explorer shows
-intermediate images and adjacent-stage comparisons; Masks, crops & metadata
-includes artifact downloads. Object crops are always extracted from the
-original uploaded RGB image.
+The sidebar exposes pipeline configuration. Stage tabs show the backend's
+intermediate outputs and timings; crop and download views use the structured
+pipeline result. Object crops are extracted from the original uploaded RGB.

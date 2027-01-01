@@ -2,143 +2,88 @@
 
 ## 1. System overview
 
-The repository is a Python package under `src/`. Its intended system accepts an
-RGB image, locates one or more waste objects with classical computer vision,
-classifies crops with a selected approach, and formats recommendations and
-visualizations. Most downstream components remain interfaces or scaffolds; the
-implemented preprocessing stage is described in the status section below.
+The Python project is organized under `src/`. Its canonical preprocessing and
+localization path accepts an RGB image, extracts geometrically valid object
+crops, and makes all intermediate results available to downstream
+classification and visualization. The Streamlit workbench invokes that same
+backend pipeline.
 
-## 2. Multi-object data flow
+## 2. Canonical preprocessing data flow
 
 ```text
-Input RGB Image
-       │
-       ▼
-PreprocessingPipeline (RGB or grayscale, uint8)
-       │
-       ├──────────────► Preserve RGB image for later object crops
-       │
-       ▼
-Adaptive Gaussian Threshold (grayscale localization image)
-       │
-       ▼
-Morphology (opening/closing and optional operators)
-       │
-       ▼
-Contour detection and filtering
-       │
-       ▼
-Bounding boxes
-       │
-       ▼
-Crop Objects (original RGB image and bounding boxes)
-       │
-       ▼
-Original RGB Crops
-       │
-       ▼
-Classical features + classifier, deep model, or hybrid path
-       │
-       ▼
-Recommendations and visualization
+Input RGB Image ─────────────────────────────────────────────────────────┐
+  │                                                                      │
+  ▼                                                                      │
+Noise Reduction → Contrast Enhancement → Color Space Conversion          │
+  → Threshold / Segmentation → Morphological Processing → Edge Detection  │
+  → Contour Extraction → Contour Filtering → Crop Size Filtering         │
+  → Object Cropping ◄────────────────────────────────────────────────────┘
+  → Final Preprocessed RGB Objects
 ```
 
-The threshold image is only an intermediate localization aid. It is not model
-input and does not replace the source RGB image. Adaptive Gaussian thresholding
-converts RGB input to grayscale, supports binary and inverse binary polarity,
-and can restrict processing to a rectangular ROI. Pixels outside an ROI retain
-their grayscale values. The mask is intended for later morphology and contour
-localization.
+`PreprocessingPipeline` orchestrates these stages in order. Each image stage
+stores its output, elapsed time, and effective parameters. The structured
+`PreprocessingResult` also contains raw and accepted contours, rejected
+contours with reasons, crop-size filter counts, RGB/mask crops, and processing
+metadata. Crops are cut from the preserved original RGB image; threshold,
+morphology, and edge images are localization aids.
+
+Crop-size constraints are inclusive: width and height must each fall between
+their configured minimum and maximum. Size filtering runs after geometric
+contour filtering and before cropping. Metadata records width and height
+rejection counts and individual rejection reasons.
 
 ## 3. Package responsibilities
 
-| Package | Responsibility and current state |
+| Package or module | Responsibility and state |
 | --- | --- |
-| `src.preprocessing` | Image validation and luminance helpers; noise, brightness, and contrast operations; manual/adaptive preprocessing pipeline; adaptive Gaussian thresholding. Implemented. |
-| `src.segmentation` | Binary morphology, contour detection/filtering/statistics/visualization, bounding-box extraction/filtering/visualization, and RGB object cropping are implemented. |
-| `src.classification` | Validates and organizes original RGB crops, optionally standardizes dimensions, tracks metadata, exports datasets, and summarizes crop statistics. Implemented. |
-| `src.features` | Intended color, shape, and texture feature extraction. Scaffold. |
-| `src.classifiers` | Intended classical estimators such as SVM, random forest, and KNN. Scaffold. |
-| `src.deep_learning` | Intended transfer-learning model factory. Scaffold. |
-| `src.hybrid` | Intended enhancement plus deep-learning flow. Scaffold. |
-| `src.dataset` | Intended dataset organization and reproducible splits. Scaffold. |
-| `src.recommendation` | Intended waste type and disposal recommendation rules. Scaffold. |
-| `src.evaluation` | Intended classification and detection metrics. Scaffold. |
-| `src.explainability` | Intended Grad-CAM and related visual explanations. Scaffold. |
-| `src.visualization` | Intended result and intermediate-stage views. Scaffold. |
-| `src.ui` | Streamlit entry point; currently a minimal application scaffold. |
-| `src.utils` | Configuration and logging helpers. |
+| `src.preprocessing.pipeline` | Canonical configuration, orchestration, stage timings, and structured result. |
+| `src.preprocessing.noise_reduction` | Gaussian, median, bilateral, and no-op noise reduction. |
+| `src.preprocessing.contrast` | None, histogram equalization, and CLAHE enhancement. |
+| `src.preprocessing.color_space` | RGB, BGR, grayscale, HSV, LAB, YCrCb, and channel selection. |
+| `src.preprocessing.threshold` | Manual, Otsu, adaptive mean, and adaptive Gaussian segmentation. |
+| `src.preprocessing.morphology` | Configurable opening, closing, erosion, and dilation. |
+| `src.preprocessing.edge_detection` | Canny, Sobel, Scharr, and no-op edge stage. |
+| `src.preprocessing.contours` | OpenCV contour retrieval and diagnostic drawing. |
+| `src.preprocessing.contour_filter` | Area, aspect-ratio, solidity, and circularity rules. |
+| `src.preprocessing.crop_filter` | Independent minimum and maximum crop width/height filtering. |
+| `src.preprocessing.crop_objects` | Original RGB crops, binary masks, and crop metadata. |
+| `src.segmentation` | Lower-level morphology, contour, bounding-box, and cropping utilities. |
+| `src.classification` | RGB crop dataset validation, organization, and export. |
+| `src.ui` | Streamlit upload, configuration, visualization, and export; no image algorithms. |
+| `src.utils.config` | YAML configuration loading. |
+| `src.features`, `src.classifiers`, `src.deep_learning`, `src.hybrid` | Downstream feature and classifier components under development. |
+| `src.recommendation`, `src.evaluation`, `src.explainability` | System components under development. |
 
-## 4. Preprocessing and localization contracts
+## 4. Configuration and execution
 
-`src.preprocessing.operations` accepts non-empty `uint8` grayscale arrays with
-shape `(height, width)` or RGB arrays with shape `(height, width, 3)`. Color
-conversion uses the RGB channel order. The existing `PreprocessingPipeline`
-applies configured noise, brightness, and contrast steps in order; adaptive
-mode can select regions using image assessment. The separate
-`AdaptiveGaussianThreshold` operation takes the preprocessed image and returns
-a same-size grayscale/binary image for object localization.
+Every pipeline parameter is represented in `PreprocessingConfig` and has a
+default in the `preprocessing` section of `configs/default.yaml`. Load these
+defaults through `load_preprocessing_config`. Applications can create or
+override a dataclass instance without changing stage code.
 
-`src.segmentation.morphology` accepts non-empty 2-D `uint8` masks containing
-only 0 and 255. It provides erosion, dilation, opening, closing, morphological
-gradient, top hat, and black hat operations with rectangle, ellipse, and cross
-kernels. `MorphologyPipeline` applies enabled operators in its configured
-order. The resulting mask is intended for later contour and bounding-box
-extraction.
+```python
+from src.preprocessing.pipeline import PreprocessingPipeline
+from src.utils.config import load_preprocessing_config
 
-`src.segmentation.bounding_boxes` associates each contour with an
-axis-aligned crop rectangle and box statistics. Optional rotated rectangles
-include angle, dimensions, and four corners. Extraction checks that contour
-coordinates fit the RGB image and supports size, area, and aspect-ratio
-filters. Visualization draws on a copy, preserving the source RGB image.
+pipeline = PreprocessingPipeline(load_preprocessing_config())
+result = pipeline.process(rgb_image)
+```
 
-`src.segmentation.crop_objects` extracts each validated axis-aligned box from
-the original RGB image, optionally adding clipped padding and saving PNG or
-JPEG files. PNG preserves pixels losslessly; JPEG is available when smaller
-files are preferred. Each crop is paired with metadata. Cropping never uses
-the binary localization image; RGB channel values are retained in memory for
-later classification.
+Launch the workbench from the repository root using
+`streamlit run src/ui/app.py`. Streamlit passes its current configuration to
+the backend pipeline and renders the returned stage records and metadata.
 
-`src.classification.rgb_crop_dataset` validates those RGB arrays or readable
-crop files, marks exact duplicates, and can resize with aspect preservation
-and letterboxing. By default it makes no pixel changes. It can export images
-under `crops/`, CSV and JSON metadata, an image manifest, and dataset
-statistics under `metadata/`.
-
-`src.segmentation.contour_detection` detects OpenCV contours with configurable
-retrieval and approximation modes, filters by geometry, and computes area,
-perimeter, axis-aligned and rotated boxes, centroid, convex hull, aspect ratio,
-extent, and solidity. Drawing helpers return annotated copies for debugging.
-
-The classifier path retains the original RGB source independently of the
-threshold output. Bounding boxes select regions from that RGB source, so color
-and texture remain available to feature extraction or a deep model.
-
-## 5. Configuration and artifacts
-
-`configs/default.yaml` contains initial project, path, classification, and
-segmentation defaults. `configs/recommendations.yaml` contains illustrative
-recommendation data and requires validation for the deployment region. Dataset
-content, model weights, and generated outputs are local artifacts under
-`datasets/`, `models/`, and `outputs/`; they are not shipped with the source.
-
-## 6. Dependencies
-
-The project metadata in `pyproject.toml` declares Python 3.12+, OpenCV, NumPy,
-scikit-image, scikit-learn, PyTorch, torchvision, timm, Albumentations,
-Matplotlib, Plotly, Streamlit, and supporting packages. PyTorch installation
-may need a platform-specific wheel selected for the target environment.
-
-## 7. Directory layout
+## 5. Directory layout
 
 ```text
 project/
-├── configs/
-├── datasets/                 # raw, interim, processed local data
+├── configs/                  # YAML defaults and saved Streamlit preferences
+├── datasets/                 # local datasets
 ├── docs/
-├── examples/                 # runnable demonstrations
+├── examples/
 ├── models/                   # local checkpoints
-├── outputs/                  # generated figures and reports
+├── outputs/                  # generated results
 ├── src/
 │   ├── classification/
 │   ├── classifiers/
@@ -148,7 +93,7 @@ project/
 │   ├── explainability/
 │   ├── features/
 │   ├── hybrid/
-│   ├── preprocessing/
+│   ├── preprocessing/        # canonical pipeline and stage modules
 │   ├── recommendation/
 │   ├── segmentation/
 │   ├── ui/
@@ -156,3 +101,6 @@ project/
 │   └── visualization/
 └── tests/
 ```
+
+Python and package dependencies are declared in `pyproject.toml`. Dataset
+content, model checkpoints, and generated outputs remain local artifacts.

@@ -1,9 +1,6 @@
-"""Demonstrate thresholding as a localization stage while preserving RGB.
+"""Run the canonical end-to-end preprocessing pipeline on one image.
 
-Run with ``python examples/adaptive_threshold_demo.py INPUT_IMAGE [OUTPUT_DIR]``.
-The three output files are the original RGB image, preprocessed RGB image, and
-the binary localization mask. Classifier crops must be cut from the preserved
-RGB image, never from the threshold mask.
+Run ``python examples/adaptive_threshold_demo.py INPUT_IMAGE [OUTPUT_DIR]``.
 """
 
 from __future__ import annotations
@@ -13,49 +10,32 @@ from pathlib import Path
 
 import cv2
 
-from src.preprocessing import (
-    AdaptiveGaussianThreshold,
-    PreprocessingPipeline,
-)
+from src.preprocessing.pipeline import PreprocessingPipeline
+from src.utils.config import load_preprocessing_config
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="input image path")
-    parser.add_argument(
-        "output_dir",
-        type=Path,
-        nargs="?",
-        default=Path("outputs/adaptive_threshold"),
-    )
+    parser.add_argument("output_dir", type=Path, nargs="?", default=Path("outputs/preprocessing"))
     args = parser.parse_args()
-
     bgr = cv2.imread(str(args.image), cv2.IMREAD_COLOR)
     if bgr is None:
         parser.error(f"could not load image: {args.image}")
-    original_rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-
-    # Configure the existing preprocessing stage. Empty manual steps preserve
-    # pixels while keeping this call in the same pipeline slot as other runs.
-    preprocessor = PreprocessingPipeline()
-    preprocessed_rgb = preprocessor.process(original_rgb)
-    mask = AdaptiveGaussianThreshold(block_size=21, c=4).apply(preprocessed_rgb)
-
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    result = PreprocessingPipeline(load_preprocessing_config()).process(rgb)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(
-        str(args.output_dir / "original_rgb.png"),
-        cv2.cvtColor(original_rgb, cv2.COLOR_RGB2BGR),
-    )
-    cv2.imwrite(
-        str(args.output_dir / "preprocessed_rgb.png"),
-        cv2.cvtColor(preprocessed_rgb, cv2.COLOR_RGB2BGR),
-    )
-    cv2.imwrite(str(args.output_dir / "localization_mask.png"), mask)
-    print(f"Saved original RGB, preprocessed RGB, and localization mask to {args.output_dir}")
-    print(
-        "Use localization_mask.png for classical object localization; "
-        "crop from original_rgb.png."
-    )
+    for name, record in result.stages.items():
+        output = record.image
+        if output.ndim == 3:
+            output = cv2.cvtColor(output, cv2.COLOR_RGB2BGR)
+        cv2.imwrite(str(args.output_dir / f"{name.lower().replace(' ', '_')}.png"), output)
+    for crop in result.crops:
+        cv2.imwrite(
+            str(args.output_dir / f"object_{crop.metadata.object_id:04d}.png"),
+            cv2.cvtColor(crop.image, cv2.COLOR_RGB2BGR),
+        )
+    print(f"Saved {len(result.stages)} stages and {len(result.crops)} crops to {args.output_dir}")
 
 
 if __name__ == "__main__":

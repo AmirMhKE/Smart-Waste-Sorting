@@ -1,5 +1,16 @@
 # Project History
 
+## 2027-01-01 — Established the canonical preprocessing pipeline
+
+- Replaced the former manual/adaptive pipeline entry point with the structured
+  `PreprocessingPipeline` and `PreprocessingConfig` API.
+- Split denoising, contrast, color conversion, thresholding, morphology, edge
+  detection, contour extraction/filtering, crop-size filtering, and object
+  cropping into reusable stage modules.
+- Routed Streamlit and the command-line example through the backend pipeline.
+- Added YAML defaults for the full pipeline and updated current architecture
+  documentation. Earlier entries below record historical implementation state.
+
 ## 2026-12-27 15:51:41 UTC — Implemented the preprocessing pipeline
 
 This entry records the preprocessing work completed earlier in this session.

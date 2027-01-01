@@ -14,3 +14,43 @@ classification:
 segmentation:
   min_object_area: 100
   watershed_enabled: false
+preprocessing:
+  noise_method: Bilateral Filter
+  noise_kernel: 5
+  gaussian_sigma: 1.0
+  bilateral_color_sigma: 50.0
+  bilateral_space_sigma: 50.0
+  border_type: reflect101
+  contrast_method: CLAHE
+  clip_limit: 2.0
+  tile_grid_size: 8
+  color_space: Grayscale
+  channel: All
+  threshold_method: Otsu
+  threshold_value: 127
+  block_size: 21
+  threshold_c: 4.0
+  invert: false
+  opening: true
+  closing: true
+  erosion: false
+  dilation: false
+  kernel_shape: Ellipse
+  kernel_size: 5
+  iterations: 1
+  edge_method: None
+  canny_low: 60
+  canny_high: 150
+  sobel_kernel: 3
+  contour_mode: External
+  min_area: 100.0
+  max_area: 0.0
+  min_aspect_ratio: 0.0
+  max_aspect_ratio: 100.0
+  min_solidity: 0.0
+  min_circularity: 0.0
+  min_crop_width: 1
+  min_crop_height: 1
+  max_crop_width: 4096
+  max_crop_height: 4096
+  crop_padding: 0

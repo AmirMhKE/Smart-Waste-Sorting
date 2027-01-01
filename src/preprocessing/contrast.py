@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Literal
 
 import cv2
@@ -11,6 +12,35 @@ from numpy.typing import NDArray
 from .operations import Image, Mask, blend_roi, luminance, validate_image, validate_mask
 
 ContrastMethod = Literal["clahe", "equalize", "gamma"]
+
+
+@dataclass(frozen=True)
+class ContrastConfig:
+    """Contrast stage settings."""
+
+    method: str = "CLAHE"
+    clip_limit: float = 2.0
+    tile_grid_size: int = 8
+
+
+class ContrastEnhancementStage:
+    """Enhance luminance while retaining the image's color information."""
+
+    def process(self, image: NDArray[np.generic], config: ContrastConfig) -> Image:
+        """Apply the selected enhancement, or return a copy when disabled."""
+        source = validate_image(image)
+        if config.method == "None":
+            return source.copy()
+        if config.method not in ("CLAHE", "Histogram Equalization"):
+            raise ValueError(f"unsupported contrast method: {config.method}")
+        method = "clahe" if config.method == "CLAHE" else "equalize"
+        return enhance_contrast(
+            source,
+            method=method,
+            clip_limit=config.clip_limit,
+            tile_grid_size=(config.tile_grid_size, config.tile_grid_size),
+            force=True,
+        )
 
 
 def contrast_stats(
@@ -38,6 +68,7 @@ def enhance_contrast(
     clip_limit: float = 2.0,
     tile_grid_size: tuple[int, int] = (8, 8),
     gamma: float = 0.85,
+    force: bool = False,
 ) -> Image:
     """Enhance only low-contrast images/ROIs while retaining natural color.
 
@@ -53,17 +84,21 @@ def enhance_contrast(
     if not 0 < gamma <= 3:
         raise ValueError("gamma must be in the interval (0, 3]")
     std, low, high = contrast_stats(source, selected)
-    if std >= min_std and high - low >= min_percentile_range:
+    if not force and std >= min_std and high - low >= min_percentile_range:
         return source.copy()
 
     if source.ndim == 2:
         gray = source
         if method == "clahe":
-            processed = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tile_grid_size).apply(gray)
+            processed = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tile_grid_size).apply(
+                gray
+            )
         elif method == "equalize":
             processed = cv2.equalizeHist(gray)
         elif method == "gamma":
-            lut = np.clip((np.arange(256, dtype=np.float32) / 255.0) ** gamma * 255, 0, 255).astype(np.uint8)
+            lut = np.clip((np.arange(256, dtype=np.float32) / 255.0) ** gamma * 255, 0, 255).astype(
+                np.uint8
+            )
             processed = cv2.LUT(gray, lut)
         else:
             raise ValueError("method must be 'clahe', 'equalize', or 'gamma'")
@@ -76,7 +111,9 @@ def enhance_contrast(
     elif method == "equalize":
         enhanced = cv2.equalizeHist(y)
     elif method == "gamma":
-        lut = np.clip((np.arange(256, dtype=np.float32) / 255.0) ** gamma * 255, 0, 255).astype(np.uint8)
+        lut = np.clip((np.arange(256, dtype=np.float32) / 255.0) ** gamma * 255, 0, 255).astype(
+            np.uint8
+        )
         enhanced = cv2.LUT(y, lut)
     else:
         raise ValueError("method must be 'clahe', 'equalize', or 'gamma'")

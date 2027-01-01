@@ -10,9 +10,10 @@ Additionally, three different approaches will be implemented and compared in ter
 
 ## 2. Implementation Approaches
 
-The approaches below describe the project plan. The repository currently
-contains a preprocessing implementation and scaffolds for most classifier and
-system components; the complete approaches are not yet implemented.
+The approaches below describe the project plan. The repository contains a
+canonical configurable localization pipeline and scaffolds for most classifier
+and system components; the complete classification approaches are still in
+development.
 
 ### Approach 1: Classical Image Processing
 
@@ -27,9 +28,10 @@ This approach uses traditional image processing techniques:
 - Color Processing
 - BLOB Analysis
 
-For multi-object images, the classical path uses threshold-derived localization
-data for morphology and contour detection, then extracts bounding boxes and
-RGB crops. Handcrafted color, shape, and texture features are then computed
+For multi-object images, the classical path uses the shared backend pipeline:
+noise reduction, contrast enhancement, color conversion, thresholding,
+morphology, edge detection, contour extraction and filtering, crop-size
+filtering, and RGB cropping. Handcrafted color, shape, and texture features are computed
 from those crops, with an SVM or another classical estimator used for waste
 category classification. Feature extraction and classifier modules are
 currently scaffolds.
@@ -54,14 +56,14 @@ The objective is to investigate whether combining classical image processing wit
 
 Although the classifiers are trained using single-object images, the final system will also support images containing multiple waste objects.
 
-The shared localization flow preprocesses the image, converts it to grayscale
-as needed, applies adaptive Gaussian thresholding, and refines the binary mask
-with configurable morphology, then detects and filters contours, extracts
-validated bounding boxes, and crops objects from the preserved original RGB
-image. Those RGB crops retain color and texture for later independent
-classification. The `src.classification.rgb_crop_dataset` stage validates,
-organizes, and optionally standardizes these crops before downstream use.
-Feature extraction and classifier modules remain planned.
+The shared localization flow is implemented by
+`src.preprocessing.pipeline.PreprocessingPipeline`. Its typed configuration is
+loaded from `configs/default.yaml`, and its structured result retains all
+intermediate images, contour decisions, crop-size statistics, and RGB object
+crops. Crops come from the original RGB image and retain color and texture.
+The `src.classification.rgb_crop_dataset` stage can validate, organize, and
+optionally standardize these crops before downstream use. Feature extraction
+and classifier modules remain planned.
 
 This detection pipeline is shared across all three approaches and does not require training an additional object detection model.
 
@@ -215,13 +217,14 @@ For multi-object images, overall statistics are also presented.
 
 ## 6. Explainable AI
 
-Grad-CAM is planned for deep learning models. The repository also contains an
-adaptive threshold demonstration that saves the original RGB image, the
-preprocessed RGB image, and the localization mask separately. Intermediate
-classical results are intended for inspection; the broader explainability and
-visualization modules remain scaffolds.
+Grad-CAM is planned for deep learning models. The command-line preprocessing
+example and Streamlit workbench both invoke the canonical pipeline and expose
+its retained stage outputs. The broader explainability and visualization
+modules remain in development.
 
-Intermediate results of the classical pipeline—including binary images, masks, object segmentation, and feature extraction results—are also displayed.
+The workbench displays intermediate preprocessing images, contour decisions,
+crop metadata, and object masks. Future classifier and feature visualizations
+will build on these structured pipeline outputs.
 
 ## 7. Evaluation
 
@@ -244,10 +247,11 @@ For multi-object detection:
 
 ## 8. User Interface
 
-The planned Streamlit application allows users to upload an image, select the
-desired approach, and inspect predictions, confidence scores, intermediate
-processing results, and performance comparisons. The current UI is a minimal
-scaffold.
+The Streamlit preprocessing workbench uploads images, collects pipeline
+configuration, invokes the canonical backend, and visualizes its intermediate
+images, object crops, metrics, and metadata. It does not duplicate image
+processing logic. Classification and performance-comparison screens remain
+planned.
 
 ## 9. Technologies
 

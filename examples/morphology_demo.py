@@ -1,7 +1,7 @@
 """Save individual and combined morphology results for a binary mask.
 
 Run ``python examples/morphology_demo.py MASK.png [OUTPUT_DIR]``. The input
-should be the binary output from adaptive Gaussian thresholding.
+should be a binary output from the canonical threshold stage.
 """
 
 from __future__ import annotations

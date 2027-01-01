@@ -1,28 +1,29 @@
 """Composable image preprocessing operations for RGB and grayscale images."""
 
-from .assessment import AdaptiveConfig, ImageAssessment, assess_image
 from .adaptive_gaussian_threshold import AdaptiveGaussianThreshold, adaptive_gaussian_threshold
+from .assessment import AdaptiveConfig, ImageAssessment, assess_image
 from .brightness import correct_brightness, exposure_stats
+from .contour_filter import ContourRejection
 from .contrast import contrast_stats, enhance_contrast
+from .crop_filter import CropSizeFilteringStage
+from .crop_objects import ObjectCrop
 from .noise import reduce_noise
-from .pipeline import PreprocessingPipeline, PreprocessingStep
-from .workbench import (
-    ContourRejection,
-    CropSizeFilteringStage,
-    ObjectCrop,
-    PreprocessingWorkbench,
+from .pipeline import (
+    PreprocessingConfig,
+    PreprocessingPipeline,
+    PreprocessingResult,
     ProcessingStage,
     StageRecord,
-    WorkbenchConfig,
-    WorkbenchResult,
 )
+from .workbench import PreprocessingWorkbench, WorkbenchConfig, WorkbenchResult
 
 __all__ = [
     "AdaptiveConfig",
     "AdaptiveGaussianThreshold",
     "ImageAssessment",
     "PreprocessingPipeline",
-    "PreprocessingStep",
+    "PreprocessingConfig",
+    "PreprocessingResult",
     "PreprocessingWorkbench",
     "CropSizeFilteringStage",
     "ContourRejection",
