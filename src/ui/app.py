@@ -116,8 +116,10 @@ def _controls(st) -> WorkbenchConfig:
             threshold_c = st.slider("Adaptive constant C", -30.0, 30.0, float(saved["threshold_c"]), 0.5, key="setting_threshold_c")
             invert = st.checkbox("Inverse threshold", value=bool(saved["invert"]), key="setting_invert")
         with st.expander("Morphological processing", expanded=False):
-            morphologies = ["None", "Erosion", "Dilation", "Opening", "Closing", "Morphological Gradient"]
-            morphology = st.selectbox("Operation", morphologies, index=morphologies.index(saved["morphology"]), key="setting_morphology")
+            opening = st.checkbox("Opening (remove small foreground noise)", value=bool(saved["opening"]), key="setting_opening")
+            closing = st.checkbox("Closing (fill small gaps)", value=bool(saved["closing"]), key="setting_closing")
+            erosion = st.checkbox("Erosion", value=bool(saved["erosion"]), key="setting_erosion")
+            dilation = st.checkbox("Dilation", value=bool(saved["dilation"]), key="setting_dilation")
             kernel_shapes = ["Rectangle", "Ellipse", "Cross"]
             kernel_shape = st.selectbox("Kernel shape", kernel_shapes, index=kernel_shapes.index(saved["kernel_shape"]), key="setting_kernel_shape")
             kernel_size = st.slider("Kernel size", 1, 31, int(saved["kernel_size"]), 2, key="setting_kernel_size")

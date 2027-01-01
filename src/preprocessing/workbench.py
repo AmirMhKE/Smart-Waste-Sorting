@@ -74,7 +74,10 @@ class WorkbenchConfig:
     block_size: int = 21
     threshold_c: float = 4.0
     invert: bool = False
-    morphology: str = "Opening"
+    opening: bool = True
+    closing: bool = True
+    erosion: bool = False
+    dilation: bool = False
     kernel_shape: str = "Ellipse"
     kernel_size: int = 5
     iterations: int = 1
@@ -202,12 +205,19 @@ class PreprocessingWorkbench:
             return out
         binary = self._record(records, "Threshold", threshold, gray, method=c.threshold_method, threshold=c.threshold_value, block_size=c.block_size, c=c.threshold_c, invert=c.invert)
         def morphology() -> Image:
-            if c.morphology == "None": return binary.copy()
             shape = {"Rectangle": cv2.MORPH_RECT, "Ellipse": cv2.MORPH_ELLIPSE, "Cross": cv2.MORPH_CROSS}[c.kernel_shape]
-            op = {"Erosion": cv2.MORPH_ERODE, "Dilation": cv2.MORPH_DILATE, "Opening": cv2.MORPH_OPEN, "Closing": cv2.MORPH_CLOSE, "Morphological Gradient": cv2.MORPH_GRADIENT}[c.morphology]
             kernel = cv2.getStructuringElement(shape, (c.kernel_size, c.kernel_size))
-            return cv2.morphologyEx(binary, op, kernel, iterations=c.iterations)
-        mask = self._record(records, "Morphology", morphology, binary, operation=c.morphology, shape=c.kernel_shape, kernel_size=c.kernel_size, iterations=c.iterations)
+            result = binary.copy()
+            for enabled, operation in (
+                (c.opening, cv2.MORPH_OPEN),
+                (c.closing, cv2.MORPH_CLOSE),
+                (c.erosion, cv2.MORPH_ERODE),
+                (c.dilation, cv2.MORPH_DILATE),
+            ):
+                if enabled:
+                    result = cv2.morphologyEx(result, operation, kernel, iterations=c.iterations)
+            return result
+        mask = self._record(records, "Morphology", morphology, binary, opening=c.opening, closing=c.closing, erosion=c.erosion, dilation=c.dilation, shape=c.kernel_shape, kernel_size=c.kernel_size, iterations=c.iterations)
         def edges() -> Image:
             if c.edge_method == "None": return mask.copy()
             if c.edge_method == "Canny": return cv2.Canny(gray, c.canny_low, c.canny_high)
